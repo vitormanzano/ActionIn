@@ -1,5 +1,6 @@
 using ActionIn.WebApp.Exceptions;
 using ActionIn.WebApp.Extensions;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +25,8 @@ builder.Services.Mediator(mediatRLicenseKey, AuthenticationModule.ApplicationAss
 
 builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 
+builder.Services.HealthChecks();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -40,5 +43,12 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.UseHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("sample")
+});
+
+
 
 app.Run();
