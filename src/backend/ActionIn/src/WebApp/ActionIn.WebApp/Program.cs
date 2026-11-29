@@ -44,9 +44,14 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.UseHealthChecks("/health/live", new HealthCheckOptions
+app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("sample")
+});
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
 });
 
 
