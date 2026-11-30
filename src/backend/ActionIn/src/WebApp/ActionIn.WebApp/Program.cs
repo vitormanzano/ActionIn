@@ -1,5 +1,8 @@
 using ActionIn.WebApp.Exceptions;
 using ActionIn.WebApp.Extensions;
+using ActionIn.WebApp.Settings;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpLogging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +27,19 @@ builder.Services.Mediator(mediatRLicenseKey, AuthenticationModule.ApplicationAss
 
 builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 
+builder.Services.HealthChecks();
+
+builder.Services.AddCorsPolicy(builder.Configuration);
+
+builder.Services.AddHttpLogging(options =>
+{
+    options.LoggingFields = HttpLoggingFields.RequestMethod
+                          | HttpLoggingFields.RequestPath
+                          | HttpLoggingFields.ResponseStatusCode
+                          | HttpLoggingFields.Duration;
+    options.CombineLogs = true;
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -31,14 +47,29 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+app.UseHttpLogging();
 app.UseExceptionHandler();
 
 app.UseStatusCodePages();
 
 app.UseHttpsRedirection();
 
+app.UseCors(CorsSettings.PolicyName);
+
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("sample")
+}).WithHttpLogging(HttpLoggingFields.None).AllowAnonymous();
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+}).WithHttpLogging(HttpLoggingFields.None).AllowAnonymous();
+
+
 
 app.Run();

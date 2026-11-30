@@ -2,6 +2,11 @@ using System.Reflection;
 using ActionIn.Core.Infrastructure.Behaviors;
 using ActionIn.Core.Infrastructure.Interceptor;
 using ActionIn.Core.Infrastructure.Mediatr;
+using ActionIn.WebApp.Settings;
+using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace ActionIn.WebApp.Extensions;
 
@@ -29,6 +34,45 @@ public static class ServiceExtensions
 
         return services;
     }
+
+    public static IServiceCollection HealthChecks(this IServiceCollection services)
+    {
+        services.AddHealthChecks()
+            .AddCheck<SampleHealthCheck>(
+                "Sample health check",
+                failureStatus: HealthStatus.Unhealthy,
+                tags: new[] { "sample" });
+
+        return services;
+    }
+
+    public static IServiceCollection AddCorsPolicy(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<CorsSettings>()
+            .Bind(configuration.GetSection(CorsSettings.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(settings => settings.AllowedOrigins.All(IsValidOrigin),
+                "Cors:AllowedOrigins must contain only scheme://host[:port], without path or trailing slash.")
+            .ValidateOnStart();
+
+        services.AddCors();
+
+        services.AddOptions<CorsOptions>()
+            .Configure<IOptions<CorsSettings>>((cors, settings) =>
+                cors.AddPolicy(CorsSettings.PolicyName, policy => policy
+                    .WithOrigins(settings.Value.AllowedOrigins)
+                    .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Delete)
+                    .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType)
+                    .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
+
+        return services;
+    }
+
+    private static bool IsValidOrigin(string origin) =>
+        Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+        && uri.AbsolutePath == "/"
+        && !origin.EndsWith('/');
 }
 
 

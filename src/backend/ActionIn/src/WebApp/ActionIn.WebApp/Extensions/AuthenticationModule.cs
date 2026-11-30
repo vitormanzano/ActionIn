@@ -39,6 +39,12 @@ public static class AuthenticationModule
     {
         services.AddDbContext<AuthenticationContext>(options => options.UseNpgsql(connectionString));
 
+        services.AddHealthChecks()
+            .AddDbContextCheck<AuthenticationContext>(
+                name: "postgres",
+                tags: ["ready"]
+            );
+
         return services;
     }
 
