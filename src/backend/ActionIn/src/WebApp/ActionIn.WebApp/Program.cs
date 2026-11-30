@@ -1,5 +1,6 @@
 using ActionIn.WebApp.Exceptions;
 using ActionIn.WebApp.Extensions;
+using ActionIn.WebApp.Settings;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpLogging;
 
@@ -28,6 +29,7 @@ builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 
 builder.Services.HealthChecks();
 
+builder.Services.AddCorsPolicy(builder.Configuration);
 
 builder.Services.AddHttpLogging(options =>
 {
@@ -51,6 +53,8 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 app.UseHttpsRedirection();
+
+app.UseCors(CorsSettings.PolicyName);
 
 app.UseAuthorization();
 
