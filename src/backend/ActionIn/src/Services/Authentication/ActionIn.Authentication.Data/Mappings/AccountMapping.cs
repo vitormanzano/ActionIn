@@ -12,7 +12,9 @@ public class AccountMapping : IEntityTypeConfiguration<Account>
 
     public void Configure(EntityTypeBuilder<Account> builder)
     {
-        builder.HasKey(a => a.Id);
+        builder.ToTable("accounts");
+
+        builder.HasKey(a => a.Id).HasName("id");
 
         builder.OwnsOne(a => a.Username, b =>
         {
