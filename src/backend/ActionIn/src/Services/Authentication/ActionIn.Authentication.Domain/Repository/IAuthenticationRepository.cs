@@ -1,3 +1,4 @@
+using ActionIn.Authentication.Domain.ValueObjects;
 using ActionIn.Core.Data;
 
 namespace ActionIn.Authentication.Domain.Repository;
@@ -5,6 +6,6 @@ namespace ActionIn.Authentication.Domain.Repository;
 public interface IAuthenticationRepository : IRepository<Account>
 {
     void Register(Account account);
-    Task<Account?> GetByUsernameAsync(string username);
-    Task<Account?> GetByEmailAsync(string email);
+    Task<Account?> GetByUsernameAsync(Username username);
+    Task<Account?> GetByEmailAsync(Email email);
 }

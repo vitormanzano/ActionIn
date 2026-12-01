@@ -1,5 +1,6 @@
 using ActionIn.Authentication.Domain;
 using ActionIn.Authentication.Domain.Repository;
+using ActionIn.Authentication.Domain.ValueObjects;
 using ActionIn.Core.Data;
 
 namespace ActionIn.Authentication.Tests.UnitTests.Infrastructure;
@@ -15,15 +16,15 @@ public class AuthenticationRepositoryInMemory : IAuthenticationRepository
         _accounts.Add(account);
     }
 
-    public async Task<Account?> GetByUsernameAsync(string username)
+    public async Task<Account?> GetByUsernameAsync(Username username)
     {
         return Accounts
-            .FirstOrDefault(a => a.Username.Text == username);
+            .FirstOrDefault(a => a.Username == username);
     }
-    public async Task<Account?> GetByEmailAsync(string email)
+    public async Task<Account?> GetByEmailAsync(Email email)
     {
         return Accounts
-            .FirstOrDefault(a => a.Email.Address == email);
+            .FirstOrDefault(a => a.Email == email);
     }
 }
 

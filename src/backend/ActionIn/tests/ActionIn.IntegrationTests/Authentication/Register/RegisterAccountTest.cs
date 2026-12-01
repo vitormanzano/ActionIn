@@ -40,8 +40,9 @@ public class RegisterAccountTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.Equal(request.Email, email.To);
 
         await using var context = postgres.CreateDbContext();
+        var rehydratedEmail = Email.Rehydrate(request.Email);
 
-        var exists = await context.Accounts.AnyAsync(a => a.Email.Address == request.Email);
+        var exists = await context.Accounts.AnyAsync(a => a.Email == rehydratedEmail);
         Assert.True(exists);
     }
 
@@ -64,7 +65,9 @@ public class RegisterAccountTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.Equal("Email.AlreadyInUse", problem.Extensions["code"]?.ToString());
 
         await using var context = postgres.CreateDbContext();
-        var accounts = await context.Accounts.CountAsync(a => a.Email.Address == request.Email);
+
+        var email = Email.Rehydrate(request.Email);
+        var accounts = await context.Accounts.CountAsync(a => a.Email == email);
         Assert.Equal(1, accounts);
 
         Assert.Single(_factory.EmailSender.SentMessages);
@@ -91,7 +94,9 @@ public class RegisterAccountTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.Contains(invalidField, problem.Errors.Keys);
 
         await using var context = postgres.CreateDbContext();
-        var accounts = await context.Accounts.CountAsync(a => a.Email.Address == request.Email);
+
+        var rehydratedEmail = Email.Rehydrate(request.Email);
+        var accounts = await context.Accounts.CountAsync(a => a.Email == rehydratedEmail);
         Assert.Equal(0, accounts);
 
         Assert.Empty(_factory.EmailSender.SentMessages);
@@ -118,7 +123,9 @@ public class RegisterAccountTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.Contains(invalidField, problem.Errors.Keys);
 
         await using var context = postgres.CreateDbContext();
-        var accounts = await context.Accounts.CountAsync(a => a.Email.Address == request.Email);
+
+        var rehydratedEmail = Email.Rehydrate(request.Email);
+        var accounts = await context.Accounts.CountAsync(a => a.Email == rehydratedEmail);
         Assert.Equal(0, accounts);
 
         Assert.Empty(_factory.EmailSender.SentMessages);
@@ -146,7 +153,9 @@ public class RegisterAccountTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.Contains(invalidField, problem.Errors.Keys);
 
         await using var context = postgres.CreateDbContext();
-        var accounts = await context.Accounts.CountAsync(a => a.Email.Address == request.Email);
+
+        var rehydratedEmail = Email.Rehydrate(request.Email);
+        var accounts = await context.Accounts.CountAsync(a => a.Email == rehydratedEmail);
         Assert.Equal(0, accounts);
 
         Assert.Empty(_factory.EmailSender.SentMessages);
@@ -177,7 +186,9 @@ public class RegisterAccountTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.Contains(invalidField, problem.Errors.Keys);
 
         await using var context = postgres.CreateDbContext();
-        var accounts = await context.Accounts.CountAsync(a => a.Email.Address == request.Email);
+
+        var rehydratedEmail = Email.Rehydrate(request.Email);
+        var accounts = await context.Accounts.CountAsync(a => a.Email == rehydratedEmail);
         Assert.Equal(0, accounts);
 
         Assert.Empty(_factory.EmailSender.SentMessages);
@@ -205,7 +216,9 @@ public class RegisterAccountTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.Contains(invalidField, problem.Errors.Keys);
 
         await using var context = postgres.CreateDbContext();
-        var accounts = await context.Accounts.CountAsync(a => a.Email.Address == request.Email);
+
+        var rehydratedEmail = Email.Rehydrate(request.Email);
+        var accounts = await context.Accounts.CountAsync(a => a.Email == rehydratedEmail);
         Assert.Equal(0, accounts);
 
         Assert.Empty(_factory.EmailSender.SentMessages);

@@ -1,5 +1,6 @@
 using ActionIn.Authentication.Domain;
 using ActionIn.Authentication.Domain.Repository;
+using ActionIn.Authentication.Domain.ValueObjects;
 using ActionIn.Core.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,18 +15,18 @@ public class AuthenticationRepository(AuthenticationContext context) : IAuthenti
         context.Accounts.Add(account);
     }
 
-    public async Task<Account?> GetByUsernameAsync(string username)
+    public async Task<Account?> GetByUsernameAsync(Username username)
     {
         return await context.Accounts
             .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Username.Text == username);
+            .FirstOrDefaultAsync(a => a.Username == username);
     }
 
-    public async Task<Account?> GetByEmailAsync(string email)
+    public async Task<Account?> GetByEmailAsync(Email email)
     {
         return await context.Accounts
             .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Email.Address == email);
+            .FirstOrDefaultAsync(a => a.Email == email);
 
     }
 }
