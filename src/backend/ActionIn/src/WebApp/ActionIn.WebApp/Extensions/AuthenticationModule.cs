@@ -37,7 +37,11 @@ public static class AuthenticationModule
 
     private static IServiceCollection AddDbCtx(this IServiceCollection services, string connectionString)
     {
-        services.AddDbContext<AuthenticationContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<AuthenticationContext>(options =>
+            options.UseNpgsql(
+                connectionString,
+                x
+                    => x.MigrationsHistoryTable("__EFMigrationsHistory", AuthenticationContext.Schema)));
 
         services.AddHealthChecks()
             .AddDbContextCheck<AuthenticationContext>(

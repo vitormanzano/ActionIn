@@ -7,14 +7,17 @@ namespace ActionIn.Authentication.Data.Mappings;
 
 public class AccountMapping : IEntityTypeConfiguration<Account>
 {
-    public const string EmailIndex = "IX_Accounts_email";
-    public const string UsernameIndex = "IX_Accounts_username";
+    public const string EmailIndex = "ix_accounts_email";
+    public const string UsernameIndex = "ix_accounts_username";
 
     public void Configure(EntityTypeBuilder<Account> builder)
     {
         builder.ToTable("accounts");
 
-        builder.HasKey(a => a.Id).HasName("id");
+        builder.HasKey(a => a.Id);
+
+        builder.Property(a => a.Id)
+            .HasColumnName("id");
 
         builder.OwnsOne(a => a.Username, b =>
         {
