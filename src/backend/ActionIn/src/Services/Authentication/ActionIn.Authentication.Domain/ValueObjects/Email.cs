@@ -27,8 +27,11 @@ public sealed partial record Email
         return Result<Email>.Success(new Email(normalizedEmail));
     }
 
+    public static Email Rehydrate(string email) => new(email);
+
     private static string Normalize(string? email)
         => email?.Trim().ToLowerInvariant() ?? string.Empty;
+
     private static Result Validate(string email)
     {
         if (email.Length == 0)

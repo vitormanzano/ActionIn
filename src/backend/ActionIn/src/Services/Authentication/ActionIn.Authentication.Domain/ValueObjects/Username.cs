@@ -28,6 +28,8 @@ public sealed partial record Username
         return Result<Username>.Success(new Username(normalizedUsername));
     }
 
+    public static Username Rehydrate(string username) => new(username);
+
     private static string Normalize(string? username)
         => username?.Trim() ?? string.Empty;
 

@@ -12,16 +12,20 @@ namespace ActionIn.Authentication.Data;
 public class AuthenticationContext(DbContextOptions<AuthenticationContext> options, PublishDomainEventInterceptor interceptor) : DbContext(options), IUnitOfWork
 {
     private const string UniqueViolation = "23505";
+    public const string Schema = "authentication";
 
     public DbSet<Account> Accounts { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AuthenticationContext).Assembly);
+        modelBuilder.HasDefaultSchema(Schema);
     }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        => optionsBuilder.AddInterceptors(interceptor);
+    {
+        optionsBuilder.AddInterceptors(interceptor);
+    }
 
     public async Task<Result> Commit(CancellationToken cancellationToken)
     {

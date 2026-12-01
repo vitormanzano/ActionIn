@@ -23,8 +23,8 @@ public class PostgreSqlFixture : IAsyncLifetime
     }
     public async Task CleanTableAccountsAsync()
     {
-
-        await _postgres.ExecScriptAsync("DELETE FROM \"Accounts\"");
+        await using var context = CreateDbContext();
+        await context.Accounts.ExecuteDeleteAsync();
     }
 
     public async Task InitializeAsync()

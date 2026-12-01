@@ -17,7 +17,8 @@ namespace ActionIn.Authentication.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasDefaultSchema("authentication")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -26,11 +27,12 @@ namespace ActionIn.Authentication.Data.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Accounts");
+                    b.ToTable("accounts", "authentication");
                 });
 
             modelBuilder.Entity("ActionIn.Authentication.Domain.Account", b =>
@@ -49,9 +51,10 @@ namespace ActionIn.Authentication.Data.Migrations
                             b1.HasKey("AccountId");
 
                             b1.HasIndex("Address")
-                                .IsUnique();
+                                .IsUnique()
+                                .HasDatabaseName("ix_accounts_email");
 
-                            b1.ToTable("Accounts");
+                            b1.ToTable("accounts", "authentication");
 
                             b1.WithOwner()
                                 .HasForeignKey("AccountId");
@@ -70,7 +73,7 @@ namespace ActionIn.Authentication.Data.Migrations
 
                             b1.HasKey("AccountId");
 
-                            b1.ToTable("Accounts");
+                            b1.ToTable("accounts", "authentication");
 
                             b1.WithOwner()
                                 .HasForeignKey("AccountId");
@@ -90,9 +93,10 @@ namespace ActionIn.Authentication.Data.Migrations
                             b1.HasKey("AccountId");
 
                             b1.HasIndex("Text")
-                                .IsUnique();
+                                .IsUnique()
+                                .HasDatabaseName("ix_accounts_username");
 
-                            b1.ToTable("Accounts");
+                            b1.ToTable("accounts", "authentication");
 
                             b1.WithOwner()
                                 .HasForeignKey("AccountId");

@@ -18,11 +18,11 @@ public class AuthenticationService(IAuthenticationRepository authenticationRepos
 
         Account account = result.Value;
 
-        Account? emailOwner = await authenticationRepository.GetByEmailAsync(account.Email.Address);
+        Account? emailOwner = await authenticationRepository.GetByEmailAsync(account.Email);
         if (emailOwner is not null)
             return Result<Account>.Failure(AuthenticationErrors.Email.AlreadyInUse);
 
-        Account? usernameOwner = await authenticationRepository.GetByUsernameAsync(account.Username.Text);
+        Account? usernameOwner = await authenticationRepository.GetByUsernameAsync(account.Username);
         if (usernameOwner is not null)
             return Result<Account>.Failure(AuthenticationErrors.Username.AlreadyInUse);
 
@@ -36,7 +36,7 @@ public class AuthenticationService(IAuthenticationRepository authenticationRepos
         if (emailResult.IsFailure)
             return Result.Failure(emailResult.Error);
 
-        var account = await authenticationRepository.GetByEmailAsync(emailResult.Value.Address);
+        var account = await authenticationRepository.GetByEmailAsync(emailResult.Value);
 
         if (account is null)
             return Result.Failure(AuthenticationErrors.Account.InvalidCredentials);
