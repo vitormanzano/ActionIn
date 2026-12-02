@@ -50,4 +50,9 @@ public sealed class Account : AggregateRoot
         account.AddDomainEvent(new NewAccountRegisteredEvent(account.Id, account.Email.Address, account.Username.Text));
         return Result<Account>.Success(account);
     }
+
+    public Result VerifyPassword(string? password, IPasswordHasher passwordHasher)
+    {
+        return Password.Verify(password, passwordHasher);
+    }
 }

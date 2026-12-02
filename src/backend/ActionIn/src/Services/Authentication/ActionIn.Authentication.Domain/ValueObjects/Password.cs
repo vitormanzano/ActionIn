@@ -41,6 +41,23 @@ public sealed record Password
         return Result<Password>.Success(new Password(hashed));
     }
 
+    public static Password FromHash(string hash) => new(hash);
+
+    public Result Verify(string? password, IPasswordHasher hasher)
+    {
+        string plainText = password ?? string.Empty;
+
+        if (plainText.Length is 0 or > MaxLength)
+            return Result.Failure(AuthenticationErrors.Account.InvalidCredentials);
+
+        bool isEqual = hasher.Verify(plainText, Hash);
+
+        if (!isEqual)
+            return Result.Failure(AuthenticationErrors.Account.InvalidCredentials);
+
+        return Result.Success();
+    }
+
     private static Result Validate(string password)
     {
         if (password.Length == 0)
@@ -54,8 +71,6 @@ public sealed record Password
 
         return Result.Success();
     }
-
-    public static Password FromHash(string hash) => new(hash);
 
     public override string ToString()
     {
