@@ -19,7 +19,8 @@ public class AuthenticationServiceTest
 
     public AuthenticationServiceTest()
     {
-        _service = new AuthenticationService(_repository, _hasher);
+        var uniquenessPolicy = new AccountUniquenessPolicy(_repository);
+        _service = new AuthenticationService(_repository, _hasher, uniquenessPolicy);
     }
 
     private void RegisterAccount()

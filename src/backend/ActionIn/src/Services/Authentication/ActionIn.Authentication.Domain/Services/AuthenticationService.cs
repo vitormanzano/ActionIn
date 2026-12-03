@@ -6,25 +6,20 @@ using ActionIn.Core.Results;
 
 namespace ActionIn.Authentication.Domain.Services;
 
-public class AuthenticationService(IAuthenticationRepository authenticationRepository, IPasswordHasher passwordHasher) : IAuthenticationService
+public class AuthenticationService(IAuthenticationRepository authenticationRepository, IPasswordHasher passwordHasher, IAccountUniquenessPolicy accountUniquenessPolicy) : IAuthenticationService
 {
     public async Task<Result<Account>> RegisterAsync(string username, string email, string password)
     {
         Result<Account> result = Account.Register(username, email, password, passwordHasher);
 
-        // Will be replaced for return fielderrors
         if (result.IsFailure)
             return Result<Account>.Failure(result.Error);
 
         Account account = result.Value;
 
-        Account? emailOwner = await authenticationRepository.GetByEmailAsync(account.Email);
-        if (emailOwner is not null)
-            return Result<Account>.Failure(AuthenticationErrors.Email.AlreadyInUse);
-
-        Account? usernameOwner = await authenticationRepository.GetByUsernameAsync(account.Username);
-        if (usernameOwner is not null)
-            return Result<Account>.Failure(AuthenticationErrors.Username.AlreadyInUse);
+        Result uniquenessResult = await accountUniquenessPolicy.VerifyUniquenessAsync(account);
+        if (uniquenessResult.IsFailure)
+            return Result<Account>.Failure(uniquenessResult.Error);
 
         return Result<Account>.Success(account);
     }
