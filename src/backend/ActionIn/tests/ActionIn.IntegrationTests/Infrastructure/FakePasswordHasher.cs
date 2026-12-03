@@ -7,6 +7,7 @@ public sealed class FakePasswordHasher : IPasswordHasher
     private const string HashPrefix = "hashed:";
 
     public int HashCalls { get; private set; }
+    public int VerifyCalls { get; private set; }
 
     public string Hash(string password)
     {
@@ -14,6 +15,10 @@ public sealed class FakePasswordHasher : IPasswordHasher
         return HashPrefix + password;
     }
 
-    public bool Verify(string password, string hashedPassword) => hashedPassword == HashPrefix + password;
+    public bool Verify(string password, string hashedPassword)
+    {
+        VerifyCalls++;
+        return hashedPassword == HashPrefix + password;
+    }
 }
 
