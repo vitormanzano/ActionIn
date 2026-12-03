@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ActionIn.Authentication.Data.Repository;
 
-public class AuthenticationRepository(AuthenticationContext context) : IAuthenticationRepository
+public class AuthenticationRepository(AuthenticationContext context) : IAuthenticationRepository, IAccountUniquenessChecker
 {
     public IUnitOfWork UnitOfWork => context;
 
@@ -27,6 +27,17 @@ public class AuthenticationRepository(AuthenticationContext context) : IAuthenti
         return await context.Accounts
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Email == email);
+    }
 
+    public Task<bool> EmailExistsAsync(Email email, CancellationToken ct = default)
+    {
+        return context.Accounts
+            .AnyAsync(a => a.Email == email, ct);
+    }
+
+    public Task<bool> UsernameExistsAsync(Username username, CancellationToken ct = default)
+    {
+        return context.Accounts
+            .AnyAsync(a => a.Username == username, ct);
     }
 }

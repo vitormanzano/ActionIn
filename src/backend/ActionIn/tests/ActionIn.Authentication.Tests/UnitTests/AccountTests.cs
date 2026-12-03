@@ -9,8 +9,11 @@ namespace ActionIn.Authentication.Tests.UnitTests;
 
 public class AccountTests
 {
-
     private readonly FakePasswordHasher _hasher = new();
+    private const string CorrectPassword = "Secret123";
+
+    private Account RegisteredAccount() =>
+        Account.Register("vitor", "vitor@example.com", CorrectPassword, _hasher).Value;
 
     [Fact]
     public void Register_ValidData_ReturnsAccount()
@@ -71,5 +74,26 @@ public class AccountTests
 
         Assert.Equal(account.Id, domainEvent.AggregateId);
         Assert.Equal(typeof(NewAccountRegisteredEvent), domainEvent.GetType());
+    }
+
+    [Fact]
+    public void VerifyPassword_CorrectPassword_ReturnsSuccess()
+    {
+        Account account = RegisteredAccount();
+
+        Result result = account.VerifyPassword(CorrectPassword, _hasher);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public void VerifyPassword_WrongPassword_ReturnsFailure()
+    {
+        Account account = RegisteredAccount();
+
+        Result result = account.VerifyPassword("WrongPassword", _hasher);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(AuthenticationErrors.Account.InvalidCredentials.Code, result.Error.Code);
     }
 }

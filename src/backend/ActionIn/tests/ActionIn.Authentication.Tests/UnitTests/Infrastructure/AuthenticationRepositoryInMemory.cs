@@ -5,7 +5,7 @@ using ActionIn.Core.Data;
 
 namespace ActionIn.Authentication.Tests.UnitTests.Infrastructure;
 
-public class AuthenticationRepositoryInMemory : IAuthenticationRepository
+public class AuthenticationRepositoryInMemory : IAuthenticationRepository, IAccountUniquenessChecker
 {
     private readonly List<Account> _accounts = [];
     public IReadOnlyList<Account> Accounts => _accounts.AsReadOnly();
@@ -25,6 +25,16 @@ public class AuthenticationRepositoryInMemory : IAuthenticationRepository
     {
         return Accounts
             .FirstOrDefault(a => a.Email == email);
+    }
+
+    public async Task<bool> EmailExistsAsync(Email email, CancellationToken ct = default)
+    {
+        return Accounts.Any(a => a.Email == email);
+    }
+
+    public async Task<bool> UsernameExistsAsync(Username username, CancellationToken ct = default)
+    {
+        return Accounts.Any(a => a.Username == username);
     }
 }
 

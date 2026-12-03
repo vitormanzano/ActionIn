@@ -8,6 +8,9 @@ namespace ActionIn.Authentication.Tests.UnitTests.DomainObjects;
 public class PasswordTests
 {
     private readonly FakePasswordHasher _hasher = new();
+    private const string CorrectPassword = "Secret123";
+
+    private Password StoredPassword() => Password.FromHash(_hasher.Hash(CorrectPassword));
 
     [Fact]
     public void Create_ValidPassword_StoresHash()
@@ -85,5 +88,66 @@ public class PasswordTests
         Assert.True(result.IsSuccess);
         Assert.Contains("hashed:" + password, result.Value.Hash);
         Assert.Equal(1, _hasher.HashCalls);
+    }
+
+    [Fact]
+    public void Verify_CorrectPassword_ReturnsSuccess()
+    {
+        Password password = StoredPassword();
+
+        Result result = password.Verify(CorrectPassword, _hasher);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, _hasher.VerifyCalls);
+    }
+
+    [Fact]
+    public void Verify_WrongPassword_ReturnsFailure()
+    {
+        Password password = StoredPassword();
+
+        Result result = password.Verify("WrongPassword", _hasher);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(AuthenticationErrors.Account.InvalidCredentials.Code, result.Error.Code);
+        Assert.Equal(1, _hasher.VerifyCalls);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Verify_NullOrEmptyPassword_ReturnsInvalidCredentialsWithoutCallingHasher(string? input)
+    {
+        Password password = StoredPassword();
+
+        Result result = password.Verify(input, _hasher);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(AuthenticationErrors.Account.InvalidCredentials.Code, result.Error.Code);
+        Assert.Equal(0, _hasher.VerifyCalls);
+    }
+
+    [Fact]
+    public void Verify_PasswordLongerThanMaxLength_ReturnsInvalidCredentialsWithoutCallingHasher()
+    {
+        Password password = StoredPassword();
+        string tooLongPassword = new('a', Password.MaxLength + 1);
+
+        Result result = password.Verify(tooLongPassword, _hasher);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(AuthenticationErrors.Account.InvalidCredentials.Code, result.Error.Code);
+        Assert.Equal(0, _hasher.VerifyCalls);
+    }
+
+    [Fact]
+    public void Verify_PasswordWithMaxLength_CallsHasher()
+    {
+        Password password = StoredPassword();
+        string atLimit = new('a', Password.MaxLength);
+
+        password.Verify(atLimit, _hasher);
+
+        Assert.Equal(1, _hasher.VerifyCalls);
     }
 }
