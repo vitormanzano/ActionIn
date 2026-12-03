@@ -20,7 +20,7 @@ The moment of publication also matters. If the event is published before the dat
 
 - **Keep publishing from the command handler.** Simple and explicit, but the event depends on the discipline of each use case, and the domain does not announce its own changes.
 - **Raise the event from the aggregate and publish it immediately, before the commit** (for example, inside `Account.Register` or the repository). Handlers would run for changes that may still be rolled back, and the domain would need to know about MediatR.
-- **Transactional Outbox now.** Save the events in an `outbox_messages` table in the same transaction and publish them from a background processor. It removes the loss of events, but needs a table per schema, a processor, retries and idempotent handlers. That is too much for one event with one handler, and it is planned for phase 3 (ticket 038).
+- **Transactional Outbox now.** Save the events in an `outbox_messages` table in the same transaction and publish them from a background processor. It removes the loss of events, but needs a table per schema, a processor, retries and idempotent handlers. That is too much for one event with one handler, and it is planned for phase 3 (ticket 041).
 
 ## Decision
 
