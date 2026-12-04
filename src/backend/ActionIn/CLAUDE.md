@@ -35,14 +35,17 @@ NuGet versions are managed centrally in `Directory.Packages.props` (`ManagePacka
 
 Modular monolith (ADR 0002/0004) using DDD + CQRS-style commands over MediatR. Per-module projects under `src/Services/<Module>/`, plus a shared kernel and a single REST host (ADR 0005):
 
-- `ActionIn.Core` — shared kernel: `Entity`, `IAggregateRoot`, `IRepository`/`IUnitOfWork`, `Message`/`Command`/`Event`, `ICommandHandler<T>`, `IQuery*`, and `IMediatrHandler` (thin wrapper over `IMediator` exposing `SendCommand` / `PublishEvent`).
+- `ActionIn.Core` — shared kernel: `Entity`, `AggregateRoot` (holds `DomainEvents`; `AddDomainEvent` / `ClearDomainEvents`), `IRepository`/`IUnitOfWork`, `Message`/`Command`/`Event`, `ICommandHandler<T>`, `IQuery*`.
+- `ActionIn.Core.Infrastructure` — `IMediatrHandler` (thin wrapper over `IMediator` exposing `SendCommand` / `PublishEvent`), MediatR pipeline behaviors (logging, validation) and `PublishDomainEventInterceptor` (EF Core `SaveChangesInterceptor`).
 - `ActionIn.Authentication.Domain` — aggregate `Account`, value objects (`Email`, `Password`, `Username`), `AuthenticationService`, `IPasswordHasher`, repository and `IEmailSender` interfaces, and domain events + handlers (`NewAccountRegistered` sends the welcome email).
 - `ActionIn.Authentication.Application` — commands/handlers (`RegisterAccountCommandHandler`), DTOs, mappers.
 - `ActionIn.Authentication.Data` — EF Core/Npgsql `AuthenticationContext`, mappings, migrations, repository implementation.
 - `ActionIn.Authentication.AntiCorruption` — MailKit `EmailSender` behind `IEmailSender` (keeps SMTP out of the domain).
 - `ActionIn.WebApp` — controllers + composition root.
 
-Request flow for register: `AuthenticationController` → `IMediatrHandler.SendCommand(RegisterAccountCommand)` → `RegisterAccountCommandHandler` → `AuthenticationService.RegisterAsync` (validation/hashing) → repository + `UnitOfWork.Commit()` → `PublishEvent(NewAccountRegisteredEvent)` → event handler sends email (the handler has a TODO to raise the event from the entity instead).
+Request flow for register: `AuthenticationController` → `IMediatrHandler.SendCommand(RegisterAccountCommand)` → `RegisterAccountCommandHandler` → `AuthenticationService.RegisterAsync` → `Account.Register` (validation/hashing, then `AddDomainEvent(NewAccountRegisteredEvent)` on the aggregate) → uniqueness check → repository + `UnitOfWork.Commit()` → `PublishDomainEventInterceptor.SavedChangesAsync` (runs only after the save succeeds) collects and clears the events of tracked aggregates and calls `PublishEvent` → event handler sends the welcome email.
+
+Domain events (ADR 0008): aggregates raise events with `AddDomainEvent`; command handlers never publish them. Dispatch happens on commit through the interceptor, which is registered in `AddDbInterceptor()` and attached in each module's `DbContext.OnConfiguring` (`optionsBuilder.AddInterceptors(interceptor)`) — a new module's context must do the same.
 
 ### Gotchas
 
