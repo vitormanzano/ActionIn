@@ -9,7 +9,6 @@
 
 # Node modules and dependency files
 /node_modules/
-/package-lock.json
 /yarn.lock
 
 # Environment files
@@ -66,3 +65,6 @@ Desktop.ini
 
 **/docs/roadmap/
 **/docs/ROADMAP_PROMPT.md
+
+**/docs/interview
+**/docs/register-flow.png
