@@ -5,19 +5,21 @@ Never gives me the answer until i ask
 
 ## Repository layout
 
-Monorepo (git root is `/home/vimanzanovd/dev/ActionIn`, three levels above this directory):
+Monorepo; this file lives at the git root. Paths below are relative to it unless a section says otherwise.
 
-- `src/backend/ActionIn/` — .NET 10 backend (solution `ActionIn.slnx`). This is the working directory.
+- `src/backend/ActionIn/` — .NET 10 backend (solution `ActionIn.slnx`).
 - `src/frontend/ActionIn/` — Angular 22 frontend (`npm start`, `npm run build`, `npm test`), only auth pages so far.
 - `docker-compose.yml` (repo root) — only Postgres (`postgres`/`postgres`, db `ActionIn`, port 5432).
 - `docs/` — ADRs, functional requirements (FR01–FR11), git conventions, `httpRequests.txt` (xh examples).
 
 ActionIn is a social network where users start an "action" and friends see what they're doing and for how long. Only the Authentication module (FR01 register account) is implemented.
 
-## Commands (run from `src/backend/ActionIn`)
+## Backend commands
+
+`docker compose up -d` from the root starts Postgres. The other commands run from `src/backend/ActionIn`, and the paths in the rest of this section are relative to that folder:
 
 ```bash
-docker compose -f ../../../docker-compose.yml up -d   # Postgres
+cd src/backend/ActionIn
 dotnet build ActionIn.slnx
 dotnet run --project src/WebApp/ActionIn.WebApp       # http://localhost:5199, https://localhost:7271
 dotnet test ActionIn.slnx
@@ -32,6 +34,8 @@ Configuration: `ConnectionStrings:DefaultConnection` is empty in `appsettings.js
 NuGet versions are managed centrally in `Directory.Packages.props` (`ManagePackageVersionsCentrally`), so `PackageReference`s in csproj files carry no version.
 
 ## Architecture
+
+Paths in this section and in Gotchas are relative to `src/backend/ActionIn`.
 
 Modular monolith (ADR 0002/0004) using DDD + CQRS-style commands over MediatR. Per-module projects under `src/Services/<Module>/`, plus a shared kernel and a single REST host (ADR 0005):
 
