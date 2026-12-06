@@ -1,11 +1,15 @@
 using System.Reflection;
+using System.Text;
+using ActionIn.Authentication.AntiCorruption.Jwt;
 using ActionIn.Core.Infrastructure.Behaviors;
 using ActionIn.Core.Infrastructure.Interceptor;
 using ActionIn.Core.Infrastructure.Mediatr;
 using ActionIn.WebApp.Settings;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
 
 namespace ActionIn.WebApp.Extensions;
@@ -64,6 +68,39 @@ public static class ServiceExtensions
                     .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Delete)
                     .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType)
                     .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
+
+        return services;
+    }
+
+    public static IServiceCollection AddJwt(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<JwtSettings>()
+            .Bind(configuration.GetSection(JwtSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer();
+
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtSettings>>((options, settings) =>
+            {
+                var jwt = settings.Value;
+
+                options.MapInboundClaims = false;
+
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = jwt.Issuer,
+                    ValidAudience = jwt.Audience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+                    ClockSkew = TimeSpan.FromSeconds(30)
+                };
+            });
 
         return services;
     }

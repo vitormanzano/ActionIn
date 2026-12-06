@@ -12,7 +12,7 @@ namespace ActionIn.IntegrationTests.Authentication.Register;
 [Collection(PostgreSqlCollection.Name)]
 public class RegisterAccountTest(PostgreSqlFixture postgres) : IAsyncLifetime
 {
-    private const string RegisterAccountUrl = "api/v1/auth/register";
+    private const string RegisterAccountUrl = "/api/v1/auth/register";
     private const string ProblemJson = "application/problem+json";
     private readonly IntegrationTestWebAppFactory _factory = new(postgres.ConnectionString);
 

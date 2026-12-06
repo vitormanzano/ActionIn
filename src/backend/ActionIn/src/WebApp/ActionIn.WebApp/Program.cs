@@ -31,6 +31,8 @@ builder.Services.HealthChecks();
 
 builder.Services.AddCorsPolicy(builder.Configuration);
 
+builder.Services.AddJwt(builder.Configuration);
+
 builder.Services.AddHttpLogging(options =>
 {
     options.LoggingFields = HttpLoggingFields.RequestMethod
@@ -56,6 +58,7 @@ app.UseHttpsRedirection();
 
 app.UseCors(CorsSettings.PolicyName);
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 const string routePrefix = "/api/v1";
