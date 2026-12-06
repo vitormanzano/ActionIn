@@ -21,5 +21,7 @@ export class RegisterAccountForm {
     }),
   });
 
-  onSubmit() {}
+  onSubmit() {
+    // TODO: implement register account form
+  }
 }

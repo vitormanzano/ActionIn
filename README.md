@@ -154,7 +154,23 @@ See the [full decision log](docs/architecture-decision-log/) and the [bounded co
 - [Docker](https://www.docker.com/)
 - EF Core CLI (optional, for migrations): `dotnet tool install --global dotnet-ef`
 
-### 1. Start the database
+### 1. Install the git hooks
+
+From the repository root:
+
+```bash
+npm install
+```
+
+This installs the repository tooling from the root `package.json` (Husky, commitlint, lint-staged) and, through its `prepare` script, points git at the hooks in `.husky/`. Run it once after cloning. The `npm install` inside `src/frontend/ActionIn` installs only the frontend dependencies and does not install the hooks.
+
+To check that the hooks are active:
+
+```bash
+git config core.hooksPath   # prints .husky/_
+```
+
+### 2. Start the database
 
 From the repository root:
 
@@ -164,7 +180,7 @@ docker compose up -d
 
 This starts PostgreSQL on `localhost:5432` (user `postgres`, password `postgres`, database `ActionIn`).
 
-### 2. Configure the backend
+### 3. Configure the backend
 
 Secrets are not stored in `appsettings.json`. Set them with user-secrets:
 
@@ -178,7 +194,7 @@ Or use environment variables: `ConnectionStrings__DefaultConnection` and `Smtp__
 
 > Without an SMTP username and password, the email sender skips authentication.
 
-### 3. Run the backend
+### 4. Run the backend
 
 ```bash
 cd src/backend/ActionIn
@@ -187,7 +203,7 @@ dotnet run --project src/WebApp/ActionIn.WebApp
 
 The API listens on `http://localhost:5199` and `https://localhost:7271`. Sample requests are in [`ActionIn.WebApp.http`](src/backend/ActionIn/src/WebApp/ActionIn.WebApp/ActionIn.WebApp.http).
 
-### 4. Run the frontend
+### 5. Run the frontend
 
 ```bash
 cd src/frontend/ActionIn
@@ -223,6 +239,8 @@ npm test
 
 ```
 ActionIn/
+├── .husky/                      # Git hooks (commit-msg, pre-commit)
+├── package.json                 # Repository tooling only: Husky, commitlint, lint-staged
 ├── docker-compose.yml           # PostgreSQL for local development
 ├── docs/
 │   ├── architecture-decision-log/   # ADRs

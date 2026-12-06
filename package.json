@@ -1,0 +1,21 @@
+{
+  "name": "actionin-tooling",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Repository tooling: git hooks, commit linting and staged-file formatting.",
+  "author": "Vitor Manzano Villela Dias",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vitormanzano/ActionIn"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "prettier": "3.10.2"
+  }
+}
