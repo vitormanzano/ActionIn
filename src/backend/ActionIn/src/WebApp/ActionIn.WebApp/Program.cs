@@ -58,7 +58,11 @@ app.UseCors(CorsSettings.PolicyName);
 
 app.UseAuthorization();
 
-app.MapControllers();
+const string routePrefix = "/api/v1";
+
+var apiGroup = app.MapGroup(routePrefix)
+                  .RequireAuthorization();
+apiGroup.MapControllers();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {

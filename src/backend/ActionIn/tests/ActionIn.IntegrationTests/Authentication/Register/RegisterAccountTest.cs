@@ -1,18 +1,18 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using System.Net;
 using System.Net.Http.Json;
 using ActionIn.Authentication.Application.Dtos;
-using ActionIn.IntegrationTests.Infrastructure;
 using ActionIn.Authentication.Domain.ValueObjects;
+using ActionIn.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace ActionIn.IntegrationTests.Authentication.Register;
 
 [Collection(PostgreSqlCollection.Name)]
 public class RegisterAccountTest(PostgreSqlFixture postgres) : IAsyncLifetime
 {
-    private const string RegisterAccountUrl = "/Authentication/Register";
+    private const string RegisterAccountUrl = "api/v1/auth/register";
     private const string ProblemJson = "application/problem+json";
     private readonly IntegrationTestWebAppFactory _factory = new(postgres.ConnectionString);
 
