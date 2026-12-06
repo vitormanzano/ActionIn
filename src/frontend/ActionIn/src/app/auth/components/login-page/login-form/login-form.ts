@@ -18,5 +18,7 @@ export class LoginForm {
     }),
   });
 
-  onSubmit() {}
+  onSubmit() {
+    // TODO: Implement the onSubmit for login
+  }
 }
