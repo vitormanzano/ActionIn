@@ -31,6 +31,8 @@ builder.Services.HealthChecks();
 
 builder.Services.AddCorsPolicy(builder.Configuration);
 
+builder.Services.AddJwt(builder.Configuration);
+
 builder.Services.AddHttpLogging(options =>
 {
     options.LoggingFields = HttpLoggingFields.RequestMethod
@@ -56,9 +58,14 @@ app.UseHttpsRedirection();
 
 app.UseCors(CorsSettings.PolicyName);
 
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllers();
+const string routePrefix = "/api/v1";
+
+var apiGroup = app.MapGroup(routePrefix)
+                  .RequireAuthorization();
+apiGroup.MapControllers();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {

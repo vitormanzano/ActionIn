@@ -1,16 +1,19 @@
+using ActionIn.Authentication.Application.Commands.Login;
 using ActionIn.Authentication.Application.Commands.RegisterAccount;
 using ActionIn.Authentication.Application.Dtos;
 using ActionIn.Core.Infrastructure.Mediatr;
 using ActionIn.WebApp.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ActionIn.WebApp.Controllers;
 
 [ApiController]
-[Route("[controller]")]
-public class AuthenticationController(IMediatrHandler sender) : ControllerBase
+[Route("auth")]
+public class AuthenticationController(IMediatrHandler sender, TimeProvider timeProvider) : ControllerBase
 {
-    [HttpPost("Register")]
+    [HttpPost("register")]
+    [AllowAnonymous]
     public async Task<IActionResult> Register([FromBody] RegisterAccountDto accountDto, CancellationToken cancellationToken)
     {
         var command = new RegisterAccountCommand(accountDto.Username, accountDto.Email, accountDto.Password);
@@ -18,6 +21,18 @@ public class AuthenticationController(IMediatrHandler sender) : ControllerBase
         var result = await sender.Send(command, cancellationToken);
 
         return result.ToActionResult(this, () => Created());
+    }
+
+    [HttpPost("login")]
+    [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Login([FromBody] LoginAccountDto loginAccountDto, CancellationToken ct = default)
+    {
+        var command = new LoginCommand(loginAccountDto.Email, loginAccountDto.Password);
+
+        var result = await sender.Send(command, ct);
+
+        return result.ToActionResult(this, () => Ok(LoginResponseDto.From(result.Value, timeProvider.GetUtcNow())));
     }
 }
 

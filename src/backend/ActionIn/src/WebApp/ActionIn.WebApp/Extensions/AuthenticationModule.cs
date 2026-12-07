@@ -1,7 +1,9 @@
 using System.Reflection;
 using ActionIn.Authentication.AntiCorruption;
+using ActionIn.Authentication.AntiCorruption.Jwt;
 using ActionIn.Authentication.Application.Commands.RegisterAccount;
 using ActionIn.Authentication.Application.Notifications;
+using ActionIn.Authentication.Application.Token;
 using ActionIn.Authentication.Data;
 using ActionIn.Authentication.Data.Repository;
 using ActionIn.Authentication.Domain.Hasher;
@@ -9,6 +11,7 @@ using ActionIn.Authentication.Domain.Repository;
 using ActionIn.Authentication.Domain.Services;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ActionIn.WebApp.Extensions;
 
@@ -22,6 +25,7 @@ public static class AuthenticationModule
         services.AddDbCtx(connectionString);
         services.AddValidatorsFromAssembly(ApplicationAssembly);
         services.AddSmtp(configuration);
+        services.AddTokenProvider();
 
         return services;
     }
@@ -66,6 +70,14 @@ public static class AuthenticationModule
             .ValidateOnStart();
 
         services.AddScoped<IEmailSender, EmailSender>();
+
+        return services;
+    }
+
+    private static IServiceCollection AddTokenProvider(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<ITokenProvider, JwtTokenProvider>();
 
         return services;
     }

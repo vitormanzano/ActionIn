@@ -9,11 +9,14 @@ namespace ActionIn.IntegrationTests.Infrastructure;
 
 public sealed class IntegrationTestWebAppFactory(string connectionString) : WebApplicationFactory<Program>
 {
+    public const string JwtKey = "integration-tests-signing-key-0123456789";
+
     public FakeEmailSender EmailSender { get; } = new();
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Test");
         builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+        builder.UseSetting("Jwt:Key", JwtKey);
 
         builder.ConfigureTestServices(services =>
             {
