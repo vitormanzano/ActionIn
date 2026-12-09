@@ -32,8 +32,21 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
 
         var result = await sender.Send(command, ct);
 
-        return result.ToActionResult(this, () => Ok(LoginResponseDto.From(result.Value, timeProvider.GetUtcNow())));
+        return result.ToActionResult(this, () =>
+        {
+            Response.Cookies.Append("jwtcookie", "value", TokenCookie());
+            return Ok(LoginResponseDto.From(result.Value, timeProvider.GetUtcNow()));
+        });
+    }
+
+    private static CookieOptions TokenCookie()
+    {
+        return new CookieOptions
+        {
+            HttpOnly = true,
+            SameSite = SameSiteMode.Strict,
+            Path = "/api/v1/auth",
+            Secure = true
+        };
     }
 }
-
-

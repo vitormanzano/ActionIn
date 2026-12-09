@@ -7,6 +7,7 @@ using ActionIn.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.Net.Http.Headers;
 
 namespace ActionIn.IntegrationTests.Authentication.Login;
 
@@ -86,6 +87,7 @@ public class LoginTest(PostgreSqlFixture postgres) : IAsyncLifetime
         var loginResponse = await client.PostAsJsonAsync(LoginUrl, loginRequest);
 
         Assert.Equal(HttpStatusCode.Unauthorized, loginResponse.StatusCode);
+        Assert.False(loginResponse.Headers.Contains(HeaderNames.SetCookie));
         Assert.Equal(ProblemJson, loginResponse.Content.Headers.ContentType?.MediaType);
 
         var problem = await loginResponse.Content.ReadFromJsonAsync<ProblemDetails>();
@@ -93,5 +95,27 @@ public class LoginTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.NotNull(problem);
         Assert.Equal(AuthenticationErrors.Account.InvalidCredentials.Message, problem.Detail);
         Assert.Equal(AuthenticationErrors.Account.InvalidCredentials.Code, problem.Extensions["code"]?.ToString());
+    }
+
+    [Fact]
+    public async Task Login_WithValidAccount_SetsRefreshTokenCookie()
+    {
+        var client = _factory.CreateClient();
+
+        await RegisterAccountAsync(client);
+
+        var loginRequest = LoginAccountRequest();
+
+        var loginResponse = await client.PostAsJsonAsync(LoginUrl, loginRequest);
+
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        Assert.True(loginResponse.Headers.TryGetValues(HeaderNames.SetCookie, out var setCookies));
+
+        var cookie = Assert.Single(SetCookieHeaderValue.ParseList(setCookies.ToList()));
+
+        Assert.True(cookie.HttpOnly);
+        Assert.True(cookie.Secure);
+        Assert.Equal(SameSiteMode.Strict, cookie.SameSite);
+        Assert.Equal("/api/v1/auth", cookie.Path.Value);
     }
 }
