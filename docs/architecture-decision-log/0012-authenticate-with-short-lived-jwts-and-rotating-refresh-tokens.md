@@ -1,0 +1,90 @@
+# 12. Authenticate with short-lived JWTs and rotating refresh tokens.
+
+Date: 2026-12-09
+
+## Status
+
+Accepted
+
+## Context
+
+Ticket 025 added `POST /api/v1/auth/login`, which returns a signed JWT access token. The API validates that token by its signature and expiration only; it does not look it
+up anywhere. That makes the token cheap to validate, but it also means the server cannot revoke it: after a logout, a password change or the deletion of the account, a token
+already issued keeps working until it expires.
+
+Because it cannot be revoked, the access token must be short-lived, so that a stolen token works only for a few minutes. Today it lasts 5 minutes
+(`Jwt:ExpirationTimeInMinutes`), and nothing renews it: when it expires, the user has to type the credentials again. Making it longer would fix the experience and widen the
+window in which a stolen token is valid, with no way to end it early.
+
+The client is an Angular single-page application. Whatever keeps the session alive lives in the browser, where an injected script can read JavaScript-accessible storage
+such as `localStorage`. The API currently allows a different origin through CORS (`Cors:AllowedOrigins`), so any credential sent automatically by the browser, such as a
+cookie, would cross origins.
+
+The authentication needs a long session for the user with a short exposure window for each credential, and a way to end that session on the server.
+
+## Alternatives Considered
+
+- **A long-lived access token only.** Simplest, with no new table or endpoint. Rejected: a stolen token works for its whole lifetime, and logout or a password change cannot
+end it.
+- **A server-side session** (an opaque session id in a cookie, looked up on every request). Revocation is immediate and there is nothing to rotate. Rejected because every
+request would read the session store, and every module or service that authenticates a request would need access to it. A JWT is validated with the key alone, which keeps
+the modules independent and the API stateless for the scale-out and the extracted services planned in the roadmap (ADR 0006).
+- **Keep the tokens in `localStorage`.** Survives a page reload with no extra request. Rejected: any script injected into the page reads it, so a single XSS hands over a
+long session.
+- **A refresh token that is also a JWT.** Could be validated without the database, but a refresh token must be revocable, which already requires a stored record. A
+self-contained format adds parsing and a second signing concern for nothing. Rejected in favor of an opaque random value.
+- **A refresh token that does not rotate.** Simpler: one record per session. Rejected: a stolen refresh token would work for days, and the server could not tell the thief
+from the user.
+- **Hash the refresh token with PBKDF2, like passwords.** Rejected: a slow hash protects low-entropy secrets chosen by people. A token of 256 random bits cannot be guessed, so
+SHA-256 is enough and keeps every refresh cheap.
+- **Store the refresh tokens inside the `Account` aggregate.** Rejected: an account would load all its tokens to change one, and two refreshes from different devices would
+conflict on the same aggregate. A token only needs the account id; its rules (expiration, rotation, revocation) do not involve the account's state.
+- **Front and API on different origins, with CORS allowing credentials.** Rejected: the cookie would need `SameSite=None`, which allows cross-site requests to send it, and
+browsers increasingly block third-party cookies, so the session would break depending on the browser.
+
+## Decision
+
+- **The access token is a JWT that lasts 5 minutes** and is kept **in memory** by the front, never in `localStorage` or `sessionStorage`. It is returned in the response
+body of login and refresh and sent in the `Authorization: Bearer` header.
+- **The refresh token is opaque:** 32 bytes from `RandomNumberGenerator`, encoded as Base64Url. It lasts 7 days from the moment it is issued.
+- **The refresh token travels only in a cookie** with `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`. It never appears in a response body. The path restricts the
+cookie to the authentication endpoints, so no other request carries it.
+- **Only the SHA-256 hash of the refresh token is stored**, in `authentication.refresh_tokens`, under a unique index. The plain value exists only in the cookie.
+- **`RefreshToken` is its own aggregate**, with `AccountId`, `FamilyId`, `ExpiresAt` and `RevokedAt`. It references the account by id.
+- **Every use rotates the token.** `POST /api/v1/auth/refresh` revokes the presented token, issues a new one in the same family, returns a new access token and replaces the
+cookie. A family is the chain of tokens that started at one login.
+- **Reuse revokes the family.** Presenting a token that was already rotated returns 401 and revokes every token of its family, because either the user or an attacker holds
+a copy, and the server cannot tell which.
+- **Logout revokes the current token and clears the cookie** (`POST /api/v1/auth/logout`).
+- **The front and the API share one origin behind a proxy**: the browser loads the app and calls `/api` from the same host. The app does not depend on CORS, and the CORS
+policy never allows credentials.
+- **Time is read from `TimeProvider`**, so expiration is tested with `FakeTimeProvider`.
+
+## Consequences
+
+Positive:
+
+- The session lasts up to 7 days without asking for the password, while each access token is exposed for at most 5 minutes.
+- Script code cannot read the refresh token, and the access token disappears when the page closes.
+- A leaked database does not hand over sessions: only hashes are stored.
+- A stolen refresh token is detected the first time both the thief and the user use the same family, and the whole family stops working.
+- Same origin removes preflights and credentialed CORS, and `SameSite=Strict` keeps cross-site requests from sending the cookie.
+
+Negative:
+
+- **An access token already issued stays valid for up to 5 minutes** after logout, a password change or the deletion of the account. Revoking it would require a lookup on
+every request, which this decision avoids.
+- **Two concurrent refreshes look like reuse.** If two tabs refresh with the same cookie, the second one presents a rotated token and logs the user out. The front must send
+only one refresh at a time.
+- **Reloading the page loses the access token**, so the front makes a refresh call on startup before the first authenticated request.
+- **Every login and refresh writes a row, and nothing deletes them.** With a 5-minute access token, a user active for one hour triggers 12 refreshes, three times as many as
+with 15 minutes. Cleaning up expired and revoked tokens is out of scope for now and will need a scheduled job.
+- **The deployment depends on a proxy** that serves the app and forwards `/api` to the API, in development and in production.
+- The 7 days count from each rotation, so a session used at least once a week never expires; there is no absolute maximum lifetime yet.
+
+## References
+
+- ADR 0006, ADR 0011, ADR 0013
+- https://datatracker.ietf.org/doc/html/rfc9700
+- https://developer.mozilla.org/docs/Web/HTTP/Headers/Set-Cookie
+- https://learn.microsoft.com/aspnet/core/security/authentication/
