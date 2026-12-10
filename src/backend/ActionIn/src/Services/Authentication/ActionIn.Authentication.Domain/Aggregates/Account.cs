@@ -1,11 +1,11 @@
-using ActionIn.Core.DomainObjects;
-using ActionIn.Authentication.Domain.ValueObjects;
-using ActionIn.Core.Results;
-using ActionIn.Authentication.Domain.Hasher;
 using ActionIn.Authentication.Domain.Errors;
 using ActionIn.Authentication.Domain.Events.NewAccountRegistered;
+using ActionIn.Authentication.Domain.Hasher;
+using ActionIn.Authentication.Domain.ValueObjects;
+using ActionIn.Core.DomainObjects;
+using ActionIn.Core.Results;
 
-namespace ActionIn.Authentication.Domain;
+namespace ActionIn.Authentication.Domain.Aggregates;
 
 public sealed class Account : AggregateRoot
 {

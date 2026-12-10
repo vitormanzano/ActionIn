@@ -1,4 +1,4 @@
-using ActionIn.Authentication.Domain;
+using ActionIn.Authentication.Domain.Aggregates;
 using ActionIn.Authentication.Domain.Errors;
 using ActionIn.Authentication.Domain.Events.NewAccountRegistered;
 using ActionIn.Authentication.Tests.UnitTests.Infrastructure;

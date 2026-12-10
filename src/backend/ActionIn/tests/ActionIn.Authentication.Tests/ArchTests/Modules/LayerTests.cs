@@ -1,7 +1,7 @@
 using System.Reflection;
 using ActionIn.Authentication.Application.Commands.RegisterAccount;
 using ActionIn.Authentication.Data;
-using ActionIn.Authentication.Domain;
+using ActionIn.Authentication.Domain.Aggregates;
 using MediatR;
 using NetArchTest.Rules;
 
