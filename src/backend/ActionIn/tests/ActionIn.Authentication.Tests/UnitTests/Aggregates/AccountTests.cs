@@ -5,7 +5,7 @@ using ActionIn.Authentication.Tests.UnitTests.Infrastructure;
 using ActionIn.Core.DomainObjects;
 using ActionIn.Core.Results;
 
-namespace ActionIn.Authentication.Tests.UnitTests;
+namespace ActionIn.Authentication.Tests.UnitTests.Aggregates;
 
 public class AccountTests
 {
