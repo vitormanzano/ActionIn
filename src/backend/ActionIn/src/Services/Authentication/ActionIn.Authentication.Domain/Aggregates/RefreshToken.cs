@@ -1,0 +1,65 @@
+using ActionIn.Authentication.Domain.Errors;
+using ActionIn.Core.DomainObjects;
+using ActionIn.Core.Results;
+
+namespace ActionIn.Authentication.Domain.Aggregates;
+
+public sealed class RefreshToken : AggregateRoot
+{
+    public string Hash { get; } = null!;
+    public UserId AccountId { get; }
+    public Guid FamilyId { get; }
+    public DateTimeOffset ExpiresAt { get; }
+    public DateTimeOffset? RevokedAt { get; private set; }
+
+    private RefreshToken() { }
+
+    private RefreshToken(string hash,
+        UserId accountId,
+        Guid familyId,
+        DateTimeOffset now,
+        TimeSpan lifetime)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(hash);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(lifetime, TimeSpan.Zero);
+
+        Hash = hash;
+        AccountId = accountId;
+        FamilyId = familyId;
+        ExpiresAt = now + lifetime;
+    }
+
+    public static RefreshToken Issue(string hash,
+        UserId accountId,
+        DateTimeOffset now,
+        TimeSpan lifetime)
+    {
+        return new RefreshToken(hash, accountId, Guid.NewGuid(), now, lifetime);
+    }
+
+    public Result<RefreshToken> Rotate(string newHash, DateTimeOffset now, TimeSpan lifetime)
+    {
+        if (RevokedAt is not null)
+            return Result<RefreshToken>.Failure(AuthenticationErrors.RefreshToken.AlreadyRevoked);
+
+        if (IsExpired(now))
+            return Result<RefreshToken>.Failure(AuthenticationErrors.RefreshToken.Expired);
+
+        RevokedAt = now;
+
+        return Result<RefreshToken>.Success(new RefreshToken(newHash, AccountId, FamilyId, now, lifetime));
+    }
+
+    public Result Revoke(DateTimeOffset now)
+    {
+        if (RevokedAt is not null)
+            return Result.Failure(AuthenticationErrors.RefreshToken.AlreadyRevoked);
+
+        RevokedAt = now;
+        return Result.Success();
+    }
+
+    public bool IsActive(DateTimeOffset now) => RevokedAt is null && !IsExpired(now);
+
+    private bool IsExpired(DateTimeOffset now) => now >= ExpiresAt;
+}
