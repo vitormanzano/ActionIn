@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { LoginPage } from './auth/components/login-page/login-page';
+import { LoginPage } from './features/auth/components/login-page/login-page';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
