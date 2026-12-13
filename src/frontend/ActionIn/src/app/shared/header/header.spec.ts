@@ -12,10 +12,22 @@ describe('Header', () => {
 
     fixture = TestBed.createComponent(Header);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('image', 'logo.png');
+    fixture.componentRef.setInput('imageAlternativeText', 'ActionIn logo');
+    fixture.componentRef.setInput('title', 'Login');
     await fixture.whenStable();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should render the title and the image with its alternative text', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const image = element.querySelector('img');
+
+    expect(element.querySelector('h1')?.textContent).toContain('Login');
+    expect(image?.getAttribute('src')).toBe('logo.png');
+    expect(image?.getAttribute('alt')).toBe('ActionIn logo');
   });
 });

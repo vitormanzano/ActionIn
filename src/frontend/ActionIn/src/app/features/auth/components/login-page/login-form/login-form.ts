@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
   selector: 'app-login-form',
   styleUrl: './login-form.css',
   templateUrl: './login-form.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginForm {
   form = new FormGroup({

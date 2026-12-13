@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
   selector: 'app-register-account-form',
   styleUrl: './register-account-form.css',
   templateUrl: './register-account-form.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegisterAccountForm {
   form = new FormGroup({
