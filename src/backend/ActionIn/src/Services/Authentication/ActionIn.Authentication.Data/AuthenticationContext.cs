@@ -15,6 +15,7 @@ public class AuthenticationContext(DbContextOptions<AuthenticationContext> optio
     public const string Schema = "authentication";
 
     public DbSet<Account> Accounts { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
