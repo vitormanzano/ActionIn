@@ -1,0 +1,41 @@
+.content {
+  max-width: 656px;
+  margin: 0 auto;
+  margin-top: -4.5rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.form__fields {
+  border-radius: 16px;
+  background-color: #fff;
+  padding: 24px;
+  box-shadow: 0px 0px 4px 0px rgba(0, 0, 0, 0.16);
+  width: 656px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form__fields mat-form-field {
+  width: 100%;
+}
+
+.form__button {
+  display: flex;
+  justify-content: center;
+  margin: 32px 0 32px;
+}
+
+.content > p {
+  text-align: center;
+  margin: 0;
+}
+
+.content > p > a {
+  color: #0f7ffa;
+  font-weight: 500;
+}

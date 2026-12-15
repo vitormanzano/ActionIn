@@ -1,16 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RegisterAccountForm } from './register-account-form';
+import { provideRouter } from '@angular/router';
+import { LoginPage } from './login-page';
 
-describe('RegisterAccountForm', () => {
-  let component: RegisterAccountForm;
-  let fixture: ComponentFixture<RegisterAccountForm>;
+describe('LoginPage', () => {
+  let component: LoginPage;
+  let fixture: ComponentFixture<LoginPage>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [RegisterAccountForm],
+      imports: [LoginPage],
+      providers: [provideRouter([])],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(RegisterAccountForm);
+    fixture = TestBed.createComponent(LoginPage);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

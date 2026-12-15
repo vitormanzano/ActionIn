@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { authRoutes } from './auth/auth.routes';
 
 export const routes: Routes = [
   {
@@ -9,6 +8,6 @@ export const routes: Routes = [
   },
   {
     path: 'auth',
-    children: authRoutes,
+    loadChildren: () => import('./features/auth/auth.routes').then((m) => m.authRoutes),
   },
 ];
