@@ -6,6 +6,11 @@ namespace ActionIn.Authentication.Domain.Aggregates;
 
 public sealed class RefreshToken : AggregateRoot
 {
+    /// <summary>
+    /// SHA-256 (32 bytes) encoded as hex.
+    /// </summary>
+    public const int HashLength = 64;
+
     public string Hash { get; } = null!;
     public UserId AccountId { get; }
     public Guid FamilyId { get; }
@@ -21,7 +26,12 @@ public sealed class RefreshToken : AggregateRoot
         TimeSpan lifetime)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(hash);
+
+        if (hash.Length != HashLength)
+            throw new ArgumentException($"Hash must have {HashLength} characters.", nameof(hash));
+
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(lifetime, TimeSpan.Zero);
+
 
         Hash = hash;
         AccountId = accountId;

@@ -7,8 +7,8 @@ namespace ActionIn.Authentication.Tests.UnitTests.Aggregates;
 
 public class RefreshTokenTests
 {
-    private const string Hash = "hash";
-    private const string NewHash = "new-hash";
+    private static readonly string Hash = new('a', RefreshToken.HashLength);
+    private static readonly string NewHash = new('b', RefreshToken.HashLength);
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
@@ -43,6 +43,19 @@ public class RefreshTokenTests
     {
         var exception = Assert.Throws<ArgumentNullException>(() =>
             RefreshToken.Issue(null!, AccountId, Now, Lifetime));
+
+        Assert.Equal("hash", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(RefreshToken.HashLength - 1)]
+    [InlineData(RefreshToken.HashLength + 1)]
+    public void Issue_HashWithWrongLength_ThrowsArgumentException(int length)
+    {
+        string hash = new('a', length);
+
+        ArgumentException exception = Assert.Throws<ArgumentException>(() =>
+            RefreshToken.Issue(hash, AccountId, Now, Lifetime));
 
         Assert.Equal("hash", exception.ParamName);
     }
@@ -108,9 +121,9 @@ public class RefreshTokenTests
     public void Rotate_ExpiredToken_ReturnsExpired()
     {
         RefreshToken token = IssuedToken();
-        DateTimeOffset expiresAt = Now + Lifetime;
+        DateTimeOffset expirationDate = Now + Lifetime;
 
-        Result<RefreshToken> result = token.Rotate(NewHash, expiresAt, Lifetime);
+        Result<RefreshToken> result = token.Rotate(NewHash, expirationDate, Lifetime);
 
         Assert.True(result.IsFailure);
         Assert.Equal(AuthenticationErrors.RefreshToken.Expired.Code, result.Error.Code);
