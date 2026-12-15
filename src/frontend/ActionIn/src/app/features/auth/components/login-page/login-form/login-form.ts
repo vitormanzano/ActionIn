@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { emailValidator } from '../../../validators/email.validator';
+import { passwordValidator } from '../../../validators/password.validator';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
@@ -12,10 +14,12 @@ import { RouterLink } from '@angular/router';
 export class LoginForm {
   form = new FormGroup({
     email: new FormControl('', {
-      validators: [Validators.email, Validators.required],
+      nonNullable: true,
+      validators: [Validators.email, Validators.required, emailValidator],
     }),
     password: new FormControl('', {
-      validators: [Validators.required, Validators.min(4)],
+      nonNullable: true,
+      validators: [Validators.required, passwordValidator],
     }),
   });
 

@@ -14,6 +14,19 @@
         <label for="password">Password </label>
         <input id="password" type="password" [formControl]="form.controls.password" />
       </div>
+
+      <div class="attribute-entry">
+        <label for="passwordConfirmation">Confirm password </label>
+        <input
+          id="passwordConfirmation"
+          type="password"
+          [formControl]="form.controls.passwordConfirmation"
+        />
+      </div>
+
+      @if (form.hasError('fieldsMismatch') && form.controls.passwordConfirmation.touched) {
+        <p role="alert">Passwords do not match.</p>
+      }
     </div>
 
     <div class="form__button">
