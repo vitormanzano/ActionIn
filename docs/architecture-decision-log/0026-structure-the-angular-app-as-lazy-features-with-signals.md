@@ -45,7 +45,7 @@ When something is needed by a second feature, it leaves the feature: a presentat
 - `core/` and `shared/` never import from `features/`.
 - Only the root (`app.routes.ts`, `app.config.ts`) knows every feature, the same role the WebApp plays as composition root on the backend.
 
-An ESLint rule fails the lint when a file in one feature imports from another feature. The other directions are checked in code review.
+An ESLint rule fails the lint when a file in one feature imports from another feature. It is a local rule, `actionin/no-cross-feature-imports` in `eslint-rules/no-cross-feature-imports.js`, that resolves each relative import, export-from and dynamic `import()` and compares the first folder under `features/` on both sides. It checks only relative paths, because the project has no path aliases; adding aliases requires teaching the rule to resolve them. The other directions are checked in code review.
 
 ### Lazy loading
 
