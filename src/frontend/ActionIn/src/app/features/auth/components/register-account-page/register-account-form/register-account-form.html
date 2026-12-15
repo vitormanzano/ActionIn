@@ -1,39 +1,69 @@
 <div class="content">
   <form class="form" [formGroup]="form" (ngSubmit)="onSubmit()">
     <div class="form__fields">
-      <div class="attribute-entry">
-        <label for="username">Username </label>
-        <input id="username" type="text" [formControl]="form.controls.username" />
-      </div>
-      <div class="attribute-entry">
-        <label for="email">Email </label>
-        <input id="email" type="email" [formControl]="form.controls.email" />
-      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>Username</mat-label>
+        <input matInput autocomplete="username" [formControl]="form.controls.username" />
+        @if (form.controls.username.hasError('required')) {
+          <mat-error>Username is required.</mat-error>
+        } @else if (form.controls.username.getError('usernameTooShort'); as error) {
+          <mat-error>Username must have at least {{ error.requiredLength }} characters.</mat-error>
+        } @else if (form.controls.username.getError('usernameTooLong'); as error) {
+          <mat-error>Username must have at most {{ error.requiredLength }} characters.</mat-error>
+        } @else if (form.controls.username.hasError('usernameInvalidCharacter')) {
+          <mat-error>Use only letters, digits, ".", "_" and "-".</mat-error>
+        }
+      </mat-form-field>
 
-      <div class="attribute-entry">
-        <label for="password">Password </label>
-        <input id="password" type="password" [formControl]="form.controls.password" />
-      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" autocomplete="email" [formControl]="form.controls.email" />
+        @if (form.controls.email.hasError('required')) {
+          <mat-error>Email is required.</mat-error>
+        } @else if (form.controls.email.hasError('email')) {
+          <mat-error>Enter a valid email.</mat-error>
+        } @else if (form.controls.email.getError('emailTooLong'); as error) {
+          <mat-error>Email must have at most {{ error.requiredLength }} characters.</mat-error>
+        }
+      </mat-form-field>
 
-      <div class="attribute-entry">
-        <label for="passwordConfirmation">Confirm password </label>
+      <mat-form-field appearance="outline">
+        <mat-label>Password</mat-label>
         <input
-          id="passwordConfirmation"
+          matInput
           type="password"
-          [formControl]="form.controls.passwordConfirmation"
+          autocomplete="new-password"
+          [formControl]="form.controls.password"
         />
-      </div>
+        @if (form.controls.password.hasError('required')) {
+          <mat-error>Password is required.</mat-error>
+        } @else if (form.controls.password.getError('passwordTooShort'); as error) {
+          <mat-error>Password must have at least {{ error.requiredLength }} characters.</mat-error>
+        } @else if (form.controls.password.getError('passwordTooLong'); as error) {
+          <mat-error>Password must have at most {{ error.requiredLength }} characters.</mat-error>
+        }
+      </mat-form-field>
 
-      @if (form.hasError('fieldsMismatch') && form.controls.passwordConfirmation.touched) {
-        <p role="alert">Passwords do not match.</p>
-      }
+      <mat-form-field appearance="outline">
+        <mat-label>Confirm password</mat-label>
+        <input
+          matInput
+          type="password"
+          autocomplete="new-password"
+          [formControl]="form.controls.passwordConfirmation"
+          [errorStateMatcher]="confirmationMatcher"
+        />
+        @if (form.controls.passwordConfirmation.hasError('required')) {
+          <mat-error>Confirm your password.</mat-error>
+        } @else if (form.hasError('fieldsMismatch')) {
+          <mat-error>Passwords do not match.</mat-error>
+        }
+      </mat-form-field>
     </div>
 
     <div class="form__button">
-      <button class="button" type="button">
-        <span class="button-label"> Register </span>
-      </button>
+      <button matButton="filled" type="submit">Register</button>
     </div>
   </form>
-  <p>Already have an account? <a routerLink="/auth/login"> Login </a></p>
+  <p>Already have an account? <a routerLink="/auth/login">Login</a></p>
 </div>
