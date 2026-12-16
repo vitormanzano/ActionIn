@@ -34,19 +34,20 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
 
         return result.ToActionResult(this, () =>
         {
-            Response.Cookies.Append("jwtcookie", "value", TokenCookie());
-            return Ok(LoginResponseDto.From(result.Value, timeProvider.GetUtcNow()));
+            Response.Cookies.Append("refresh-token", result.Value.RefreshToken, TokenCookie(result.Value.RefreshTokenExpiresAt));
+            return Ok(LoginResponseDto.From(result.Value.AccessToken, timeProvider.GetUtcNow()));
         });
     }
 
-    private static CookieOptions TokenCookie()
+    private static CookieOptions TokenCookie(DateTimeOffset expiresAt)
     {
         return new CookieOptions
         {
             HttpOnly = true,
             SameSite = SameSiteMode.Strict,
             Path = "/api/v1/auth",
-            Secure = true
+            Secure = true,
+            Expires = expiresAt,
         };
     }
 }
