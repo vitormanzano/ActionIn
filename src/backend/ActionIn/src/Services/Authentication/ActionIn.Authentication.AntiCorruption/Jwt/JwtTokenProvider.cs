@@ -1,4 +1,6 @@
+using System.Buffers.Text;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using ActionIn.Authentication.Application.Token;
 using ActionIn.Core.DomainObjects;
@@ -38,6 +40,22 @@ public sealed class JwtTokenProvider(IOptions<JwtSettings> options, TimeProvider
         return AccessToken.Create(token, expiresAt);
     }
 
+    public RefreshTokenSecret GenerateRefreshToken()
+    {
+        var randomBytes = RandomNumberGenerator.GetBytes(32);
+        var token = Base64Url.EncodeToString(randomBytes);
+
+        var hash = HashRefreshToken(token);
+
+        return RefreshTokenSecret.Create(token, hash);
+    }
+    public string HashRefreshToken(string token)
+    {
+        var bytes = Encoding.UTF8.GetBytes(token);
+        var hashBytes = SHA256.HashData(bytes);
+
+        return Convert.ToHexStringLower(hashBytes);
+    }
     private static List<Claim> GenerateClaims(UserId userId) =>
     [
         new(JwtRegisteredClaimNames.Sub, userId.ToString()),
