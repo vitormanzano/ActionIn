@@ -56,7 +56,7 @@ namespace ActionIn.Authentication.Data.Migrations
                 principalTable: "accounts",
                 principalColumn: "id",
                 onDelete: ReferentialAction.Cascade
-            )
+            );
         }
 
         /// <inheritdoc />
