@@ -49,6 +49,7 @@ public sealed class JwtTokenProvider(IOptions<JwtSettings> options, TimeProvider
 
         return RefreshTokenSecret.Create(token, hash);
     }
+
     public string HashRefreshToken(string token)
     {
         var bytes = Encoding.UTF8.GetBytes(token);
