@@ -4,13 +4,14 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace ActionIn.IntegrationTests.Infrastructure;
 
 public sealed class IntegrationTestWebAppFactory(string connectionString) : WebApplicationFactory<Program>
 {
     public const string JwtKey = "integration-tests-signing-key-0123456789";
-
+    public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
     public FakeEmailSender EmailSender { get; } = new();
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -22,6 +23,9 @@ public sealed class IntegrationTestWebAppFactory(string connectionString) : WebA
             {
                 services.RemoveAll<IEmailSender>();
                 services.AddSingleton<IEmailSender>(EmailSender);
+
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(Clock);
             });
     }
 }
