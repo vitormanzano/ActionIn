@@ -1,4 +1,5 @@
 using ActionIn.Authentication.Application.Commands.Login;
+using ActionIn.Authentication.Application.Commands.Refresh;
 using ActionIn.Authentication.Application.Commands.RegisterAccount;
 using ActionIn.Authentication.Application.Dtos;
 using ActionIn.Core.Infrastructure.Mediatr;
@@ -36,6 +37,27 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
         {
             Response.Cookies.Append("refresh-token", result.Value.RefreshToken, TokenCookie(result.Value.RefreshTokenExpiresAt));
             return Ok(LoginResponseDto.From(result.Value.AccessToken, timeProvider.GetUtcNow()));
+        });
+    }
+
+    [HttpPost("refresh")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [AllowAnonymous]
+    public async Task<IActionResult> Refresh(CancellationToken ct = default)
+    {
+        string? presented = Request.Cookies["refresh-token"];
+
+        if (presented is null)
+            return Unauthorized("Refresh token cookie expected.");
+
+        var command = new RefreshCommand(presented);
+
+        var result = await sender.Send(command, ct);
+
+        return result.ToActionResult(this, () =>
+        {
+            Response.Cookies.Append("refresh-token", result.Value.RefreshToken, TokenCookie(result.Value.RefreshTokenExpiresAt));
+            return Ok(RefreshResponseDto.From(result.Value.AccessToken, timeProvider.GetUtcNow()));
         });
     }
 

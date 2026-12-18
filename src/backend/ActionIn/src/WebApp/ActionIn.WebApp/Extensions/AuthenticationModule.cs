@@ -36,6 +36,7 @@ public static class AuthenticationModule
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IAccountUniquenessPolicy, AccountUniquenessPolicy>();
+        services.AddScoped<IRefreshTokenRotationService, RefreshTokenRotationService>();
 
         services.AddScoped<IAuthenticationRepository, AuthenticationRepository>();
         services.AddScoped<IAccountUniquenessChecker, AuthenticationRepository>();

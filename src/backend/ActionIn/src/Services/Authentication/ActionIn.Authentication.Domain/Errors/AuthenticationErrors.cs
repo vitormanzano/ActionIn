@@ -66,6 +66,12 @@ public static class AuthenticationErrors
 
         public static readonly Error Expired =
             Error.Unauthorized("RefreshToken.Expired", "Refresh token has expired.");
+
+        public static readonly Error Empty =
+            Error.Validation("RefreshToken.Empty", "Refresh token is required.");
+
+        public static readonly Error NotFound =
+            Error.Unauthorized("RefreshToken.NotFound", "Refresh token was not found.");
     }
 }
 
