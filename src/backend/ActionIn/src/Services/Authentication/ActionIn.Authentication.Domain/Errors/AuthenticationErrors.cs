@@ -72,6 +72,9 @@ public static class AuthenticationErrors
 
         public static readonly Error NotFound =
             Error.Unauthorized("RefreshToken.NotFound", "Refresh token was not found.");
+
+        public static readonly Error Missing =
+            Error.Unauthorized("RefreshToken.Missing", "Refresh token was not provided.");
     }
 }
 

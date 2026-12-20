@@ -133,7 +133,7 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
     {
         HttpResponseMessage response = await RefreshAsync(CreateClient(), refreshToken: null);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        await AssertUnauthorizedAsync(response, AuthenticationErrors.RefreshToken.Missing);
     }
 
     private HttpClient CreateClient() =>
