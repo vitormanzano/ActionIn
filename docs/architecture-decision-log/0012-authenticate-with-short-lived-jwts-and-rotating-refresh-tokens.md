@@ -55,7 +55,10 @@ cookie to the authentication endpoints, so no other request carries it.
 cookie. A family is the chain of tokens that started at one login.
 - **Reuse revokes the family.** Presenting a token that was already rotated returns 401 and revokes every token of its family, because either the user or an attacker holds
 a copy, and the server cannot tell which.
-- **Logout revokes the current token and clears the cookie** (`POST /api/v1/auth/logout`).
+- **Logout ends the session and clears the cookie** (`POST /api/v1/auth/logout`, which requires the access token). It revokes every active token in the family of the
+presented token, not only the presented one: the browser may still hold a token that was already rotated, and revoking only that one would leave the session alive. A
+token that does not exist or belongs to another account is left untouched. Either way the call answers 204 and clears the cookie, so logout is idempotent and does not
+reveal whether a token exists.
 - **The front and the API share one origin behind a proxy**: the browser loads the app and calls `/api` from the same host. The app does not depend on CORS, and the CORS
 policy never allows credentials.
 - **Time is read from `TimeProvider`**, so expiration is tested with `FakeTimeProvider`.
