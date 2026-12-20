@@ -77,8 +77,11 @@ Negative:
 
 - **An access token already issued stays valid for up to 5 minutes** after logout, a password change or the deletion of the account. Revoking it would require a lookup on
 every request, which this decision avoids.
-- **Two concurrent refreshes look like reuse.** If two tabs refresh with the same cookie, the second one presents a rotated token and logs the user out. The front must send
-only one refresh at a time.
+- **Concurrent requests on the same family are not detected.** `RefreshToken` has no concurrency token, so two requests that read the same token before either one saves
+both succeed. Two refreshes with the same cookie that overlap both rotate it and leave two active tokens in the family; only a refresh that starts after the other one has
+saved sees a rotated token, and then it is treated as reuse and logs the user out. A logout that overlaps a refresh revokes the token it read while the refresh saves a new
+one, so the session survives the logout. The fix is optimistic concurrency on `RefreshToken` with the Postgres `xmin` column, the mechanism ticket 036 introduces for
+`Action`. Until then, the front must send only one refresh at a time and wait for it before logging out.
 - **Reloading the page loses the access token**, so the front makes a refresh call on startup before the first authenticated request.
 - **Every login and refresh writes a row, and nothing deletes them.** With a 5-minute access token, a user active for one hour triggers 12 refreshes, three times as many as
 with 15 minutes. Cleaning up expired and revoked tokens is out of scope for now and will need a scheduled job.
