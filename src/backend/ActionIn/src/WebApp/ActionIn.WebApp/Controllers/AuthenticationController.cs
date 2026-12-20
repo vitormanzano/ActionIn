@@ -1,8 +1,11 @@
 using ActionIn.Authentication.Application.Commands.Login;
+using ActionIn.Authentication.Application.Commands.Logout;
 using ActionIn.Authentication.Application.Commands.Refresh;
 using ActionIn.Authentication.Application.Commands.RegisterAccount;
 using ActionIn.Authentication.Application.Dtos;
+using ActionIn.Authentication.Domain.Errors;
 using ActionIn.Core.Infrastructure.Mediatr;
+using ActionIn.Core.Results;
 using ActionIn.WebApp.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -51,7 +54,7 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
         string? presented = Request.Cookies[RefreshTokenCookieName];
 
         if (presented is null)
-            return Unauthorized("Refresh token cookie expected.");
+            return Result.Failure(AuthenticationErrors.RefreshToken.Missing).ToActionResult(this);
 
         var command = new RefreshCommand(presented);
 
@@ -64,6 +67,27 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
         });
     }
 
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout(CancellationToken ct = default)
+    {
+        string? presented = Request.Cookies[RefreshTokenCookieName];
+
+        if (presented is null)
+            return NoContent();
+
+        var accountId = User.GetUserId();
+
+        var command = new LogoutCommand(presented, accountId);
+
+        var result = await sender.Send(command, ct);
+
+        return result.ToActionResult(this, () =>
+        {
+            // Delete reuses the path and the flags of the cookie and sets its expiry in the past.
+            Response.Cookies.Delete(RefreshTokenCookieName, RefreshTokenCookie());
+            return NoContent();
+        });
+    }
 
     /// <summary>
     /// The single source of the refresh token cookie options. The browser identifies a cookie by name,
