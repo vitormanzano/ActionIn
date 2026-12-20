@@ -13,6 +13,9 @@ namespace ActionIn.WebApp.Controllers;
 [Route("auth")]
 public class AuthenticationController(IMediatrHandler sender, TimeProvider timeProvider) : ControllerBase
 {
+    private const string RefreshTokenCookieName = "refresh-token";
+    private const string RefreshTokenCookiePath = "/api/v1/auth";
+
     [HttpPost("register")]
     [AllowAnonymous]
     public async Task<IActionResult> Register([FromBody] RegisterAccountDto accountDto, CancellationToken cancellationToken)
@@ -35,7 +38,7 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
 
         return result.ToActionResult(this, () =>
         {
-            Response.Cookies.Append("refresh-token", result.Value.RefreshToken, TokenCookie(result.Value.RefreshTokenExpiresAt));
+            Response.Cookies.Append(RefreshTokenCookieName, result.Value.RefreshToken, RefreshTokenCookie(result.Value.RefreshTokenExpiresAt));
             return Ok(LoginResponseDto.From(result.Value.AccessToken, timeProvider.GetUtcNow()));
         });
     }
@@ -45,7 +48,7 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
     [AllowAnonymous]
     public async Task<IActionResult> Refresh(CancellationToken ct = default)
     {
-        string? presented = Request.Cookies["refresh-token"];
+        string? presented = Request.Cookies[RefreshTokenCookieName];
 
         if (presented is null)
             return Unauthorized("Refresh token cookie expected.");
@@ -56,18 +59,23 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
 
         return result.ToActionResult(this, () =>
         {
-            Response.Cookies.Append("refresh-token", result.Value.RefreshToken, TokenCookie(result.Value.RefreshTokenExpiresAt));
+            Response.Cookies.Append(RefreshTokenCookieName, result.Value.RefreshToken, RefreshTokenCookie(result.Value.RefreshTokenExpiresAt));
             return Ok(RefreshResponseDto.From(result.Value.AccessToken, timeProvider.GetUtcNow()));
         });
     }
 
-    private static CookieOptions TokenCookie(DateTimeOffset expiresAt)
+
+    /// <summary>
+    /// The single source of the refresh token cookie options. The browser identifies a cookie by name,
+    /// domain and path, so creating and deleting it must use the same options.
+    /// </summary>
+    private static CookieOptions RefreshTokenCookie(DateTimeOffset? expiresAt = null)
     {
         return new CookieOptions
         {
             HttpOnly = true,
             SameSite = SameSiteMode.Strict,
-            Path = "/api/v1/auth",
+            Path = RefreshTokenCookiePath,
             Secure = true,
             Expires = expiresAt,
         };
