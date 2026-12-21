@@ -60,6 +60,9 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
 
         var result = await sender.Send(command, ct);
 
+        if (result.IsFailure)
+            Response.Cookies.Delete(RefreshTokenCookieName, RefreshTokenCookie());
+
         return result.ToActionResult(this, () =>
         {
             Response.Cookies.Append(RefreshTokenCookieName, result.Value.RefreshToken, RefreshTokenCookie(result.Value.RefreshTokenExpiresAt));
