@@ -53,7 +53,7 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
         JsonWebToken jwt = new JsonWebTokenHandler().ReadJsonWebToken(body.AccessToken);
         Assert.Equal((await GetAccountIdAsync()).ToString(), jwt.Subject);
 
-        SetCookieHeaderValue cookie = ReadRefreshTokenCookie(response);
+        SetCookieHeaderValue cookie = RefreshTokenCookieHelper.ReadSingleRefreshTokenCookie(response);
         Assert.NotEqual(loginToken, cookie.Value.ToString());
         Assert.True(cookie.HttpOnly);
         Assert.True(cookie.Secure);
@@ -70,9 +70,10 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
 
         HttpResponseMessage rotation = await RefreshAsync(client, tokenA);
         Assert.Equal(HttpStatusCode.OK, rotation.StatusCode);
-        string tokenB = ReadRefreshTokenCookie(rotation).Value.ToString();
+        string tokenB = RefreshTokenCookieHelper.ReadSingleRefreshTokenCookie(rotation).Value.ToString();
 
         HttpResponseMessage reuse = await RefreshAsync(client, tokenA);
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(reuse);
 
         await AssertUnauthorizedAsync(reuse, AuthenticationErrors.RefreshToken.AlreadyRevoked);
 
@@ -84,6 +85,7 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
         // B was never reused, but it belongs to the compromised family.
         HttpResponseMessage withB = await RefreshAsync(client, tokenB);
         Assert.Equal(HttpStatusCode.Unauthorized, withB.StatusCode);
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(withB);
     }
 
     [Fact]
@@ -118,6 +120,8 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
 
         RefreshToken stored = Assert.Single(await GetRefreshTokensAsync());
         Assert.Null(stored.RevokedAt);
+
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
     }
 
     [Fact]
@@ -126,16 +130,38 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
         HttpResponseMessage response = await RefreshAsync(CreateClient(), "not-a-real-token");
 
         await AssertUnauthorizedAsync(response, AuthenticationErrors.RefreshToken.NotFound);
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
+    }
+
+    [Theory]
+    [InlineData(null)] // no Cookie header at all
+    [InlineData("")]   // "refresh-token=": the cookie parser drops a cookie with an empty value
+    public async Task Refresh_WithoutCookieValue_ReturnsUnauthorizedWithoutSetCookie(string? refreshToken)
+    {
+        HttpResponseMessage response = await RefreshAsync(CreateClient(), refreshToken);
+
+        await AssertUnauthorizedAsync(response, AuthenticationErrors.RefreshToken.Missing);
+
+        // The request carried no cookie, so there is nothing to clear.
+        Assert.False(response.Headers.Contains(HeaderNames.SetCookie));
     }
 
     [Fact]
-    public async Task Refresh_WithoutCookie_ReturnsUnauthorized()
+    public async Task Refresh_WithBlankCookie_ReturnsValidationProblemAndClearsCookie()
     {
-        HttpResponseMessage response = await RefreshAsync(CreateClient(), refreshToken: null);
+        // "%20" reaches the controller as " ": it passes the null check and fails NotEmpty in the validator.
+        HttpResponseMessage response = await RefreshAsync(CreateClient(), "%20");
 
-        await AssertUnauthorizedAsync(response, AuthenticationErrors.RefreshToken.Missing);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
+
+        ValidationProblemDetails? problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal("Validation.Failed", problem.Extensions["code"]?.ToString());
+        Assert.Contains(AuthenticationErrors.RefreshToken.Empty.Message, problem.Errors["RefreshToken"]);
+
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
     }
-
     private HttpClient CreateClient() =>
         _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
 
@@ -158,7 +184,7 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        return ReadRefreshTokenCookie(response).Value.ToString();
+        return RefreshTokenCookieHelper.ReadSingleRefreshTokenCookie(response).Value.ToString();
 
     }
 
@@ -170,12 +196,6 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
             request.Headers.Add(HeaderNames.Cookie, $"{RefreshCookieName}={refreshToken}");
 
         return await client.SendAsync(request);
-    }
-
-    private static SetCookieHeaderValue ReadRefreshTokenCookie(HttpResponseMessage response)
-    {
-        Assert.True(response.Headers.TryGetValues(HeaderNames.SetCookie, out var setCookies));
-        return Assert.Single(SetCookieHeaderValue.ParseList(setCookies.ToList()));
     }
 
     private static async Task AssertUnauthorizedAsync(HttpResponseMessage response, Error expected)

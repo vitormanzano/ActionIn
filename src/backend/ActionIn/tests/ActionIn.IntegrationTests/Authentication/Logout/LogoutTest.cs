@@ -24,7 +24,6 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
     private const string LogoutUrl = "/api/v1/auth/logout";
     private const string ProblemJson = "application/problem+json";
     private const string RefreshCookieName = "refresh-token";
-    private const string RefreshCookiePath = "/api/v1/auth";
     private const string Password = "Secret123";
     private const string Alice = "alice";
     private const string Bruno = "bruno";
@@ -44,7 +43,7 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         HttpResponseMessage response = await LogoutAsync(client, session.AccessToken, session.RefreshToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        AssertRefreshTokenCookieCleared(response);
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
 
         // The database is the proof: a 204 alone would pass even if the revocation was never saved.
         RefreshToken stored = Assert.Single(await GetRefreshTokensAsync(Alice));
@@ -63,7 +62,7 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
 
         HttpResponseMessage rotation = await RefreshAsync(client, session.RefreshToken);
         Assert.Equal(HttpStatusCode.OK, rotation.StatusCode);
-        string currentToken = ReadRefreshTokenCookie(rotation).Value.ToString();
+        string currentToken = RefreshTokenCookieHelper.ReadSingleRefreshTokenCookie(rotation).Value.ToString();
 
         // The browser can still hold the rotated token; logout must end the session anyway.
         HttpResponseMessage response = await LogoutAsync(client, session.AccessToken, session.RefreshToken);
@@ -106,7 +105,7 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         HttpResponseMessage response = await LogoutAsync(client, alice.AccessToken, bruno.RefreshToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        AssertRefreshTokenCookieCleared(response);
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
 
         RefreshToken brunoToken = Assert.Single(await GetRefreshTokensAsync(Bruno));
         Assert.Null(brunoToken.RevokedAt);
@@ -125,7 +124,7 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         HttpResponseMessage response = await LogoutAsync(client, session.AccessToken, "not-a-real-token");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        AssertRefreshTokenCookieCleared(response);
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
 
         RefreshToken stored = Assert.Single(await GetRefreshTokensAsync(Alice));
         Assert.Null(stored.RevokedAt);
@@ -187,7 +186,7 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         LoginResponseDto? body = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         Assert.NotNull(body);
 
-        return new Session(body.AccessToken, ReadRefreshTokenCookie(response).Value.ToString());
+        return new Session(body.AccessToken, RefreshTokenCookieHelper.ReadSingleRefreshTokenCookie(response).Value.ToString());
     }
 
     private static async Task<HttpResponseMessage> RefreshAsync(HttpClient client, string refreshToken)
@@ -211,28 +210,6 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         return await client.SendAsync(request);
     }
 
-    private static SetCookieHeaderValue ReadRefreshTokenCookie(HttpResponseMessage response)
-    {
-        Assert.True(response.Headers.TryGetValues(HeaderNames.SetCookie, out var setCookies));
-        return Assert.Single(SetCookieHeaderValue.ParseList(setCookies.ToList()));
-    }
-
-    private static void AssertRefreshTokenCookieCleared(HttpResponseMessage response)
-    {
-        SetCookieHeaderValue cookie = ReadRefreshTokenCookie(response);
-
-        Assert.Equal(RefreshCookieName, cookie.Name.ToString());
-        Assert.Empty(cookie.Value.ToString());
-
-        // The browser replaces a cookie only when name, domain and path match the ones it was set with.
-        Assert.Equal(RefreshCookiePath, cookie.Path.Value);
-        Assert.NotNull(cookie.Expires);
-        Assert.True(cookie.Expires < DateTimeOffset.UtcNow, "The cookie must expire in the past for the browser to drop it.");
-
-        Assert.True(cookie.HttpOnly);
-        Assert.True(cookie.Secure);
-        Assert.Equal(SameSiteMode.Strict, cookie.SameSite);
-    }
 
     private static async Task AssertUnauthorizedAsync(HttpResponseMessage response, Error expected)
     {
