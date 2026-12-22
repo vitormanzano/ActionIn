@@ -10,7 +10,9 @@ using ActionIn.Core.Results;
 using ActionIn.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
 
 namespace ActionIn.IntegrationTests.Authentication.Logout;
@@ -130,17 +132,74 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.Null(stored.RevokedAt);
     }
 
-    [Fact]
-    public async Task Logout_WithoutCookie_ReturnsNoContent()
+    [Theory]
+    [InlineData(null)] // no Cookie header at all
+    [InlineData("")]   // "refresh-token=": the cookie parser drops a cookie with an empty value
+    public async Task Logout_WithoutCookieValue_ReturnsUnauthorizedWithoutSetCookie(string? refreshToken)
     {
         HttpClient client = CreateClient();
         await RegisterAccountAsync(client, Alice);
         Session session = await LoginAsync(client, Alice);
 
-        HttpResponseMessage response = await LogoutAsync(client, session.AccessToken, refreshToken: null);
+        // The access token gets the request past the authorization middleware, so the 401 comes from the action.
+        HttpResponseMessage response = await LogoutAsync(client, session.AccessToken, refreshToken);
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        await AssertUnauthorizedAsync(response, AuthenticationErrors.RefreshToken.Missing);
+
+        // The request carried no cookie, so there is nothing to clear.
         Assert.False(response.Headers.Contains(HeaderNames.SetCookie));
+    }
+
+    [Fact]
+    public async Task Logout_WithBlankCookie_ReturnsValidationProblemAndClearsCookie()
+    {
+        HttpClient client = CreateClient();
+        await RegisterAccountAsync(client, Alice);
+        Session session = await LoginAsync(client, Alice);
+
+        // "%20" reaches the controller as " ": it passes the null check and fails NotEmpty in the validator.
+        HttpResponseMessage response = await LogoutAsync(client, session.AccessToken, "%20");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
+
+        ValidationProblemDetails? problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal("Validation.Failed", problem.Extensions["code"]?.ToString());
+        Assert.Contains(AuthenticationErrors.RefreshToken.Empty.Message, problem.Errors["RefreshToken"]);
+
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
+
+        // The handler never ran, so the session's token is untouched.
+        RefreshToken stored = Assert.Single(await GetRefreshTokensAsync(Alice));
+        Assert.Null(stored.RevokedAt);
+    }
+
+    [Fact]
+    public async Task Logout_WhenSavingFails_ReturnsServerErrorClearsCookieAndKeepsTheFamilyActive()
+    {
+        HttpClient client = CreateClient();
+        await RegisterAccountAsync(client, Alice);
+        Session session = await LoginAsync(client, Alice);
+
+        // Only this factory fails to save; registration and login above used the normal one.
+        await using WebApplicationFactory<Program> failingFactory = _factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+                services.ConfigureDbContext<AuthenticationContext>(options =>
+                    options.AddInterceptors(new FailingSaveChangesInterceptor()))));
+        HttpClient failingClient = failingFactory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        HttpResponseMessage response = await LogoutAsync(failingClient, session.AccessToken, session.RefreshToken);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
+
+        // The family was revoked in memory but never saved, so it is still active (ADR 0012).
+        RefreshToken stored = Assert.Single(await GetRefreshTokensAsync(Alice));
+        Assert.Null(stored.RevokedAt);
+
+        HttpResponseMessage refresh = await RefreshAsync(client, session.RefreshToken);
+        Assert.Equal(HttpStatusCode.OK, refresh.StatusCode);
     }
 
     [Fact]

@@ -76,7 +76,17 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
         string? presented = Request.Cookies[RefreshTokenCookieName];
 
         if (presented is null)
-            return NoContent();
+            return Result.Failure(AuthenticationErrors.RefreshToken.Missing).ToActionResult(this);
+
+        // Logout clears the cookie on every outcome from here on, failures included (ADR 0012). The callback
+        // runs when the response starts, so it also reaches a 500: UseExceptionHandler clears the headers the
+        // action already wrote, but keeps the OnStarting callbacks.
+        Response.OnStarting(() =>
+        {
+            // Delete reuses the path and the flags of the cookie and sets its expiry in the past.
+            Response.Cookies.Delete(RefreshTokenCookieName, RefreshTokenCookie());
+            return Task.CompletedTask;
+        });
 
         var accountId = User.GetUserId();
 
@@ -84,12 +94,7 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
 
         var result = await sender.Send(command, ct);
 
-        return result.ToActionResult(this, () =>
-        {
-            // Delete reuses the path and the flags of the cookie and sets its expiry in the past.
-            Response.Cookies.Delete(RefreshTokenCookieName, RefreshTokenCookie());
-            return NoContent();
-        });
+        return result.ToActionResult(this, () => NoContent());
     }
 
     /// <summary>

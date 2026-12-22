@@ -59,6 +59,9 @@ a copy, and the server cannot tell which.
 presented token, not only the presented one: the browser may still hold a token that was already rotated, and revoking only that one would leave the session alive. A
 token that does not exist or belongs to another account is left untouched. Either way the call answers 204 and clears the cookie, so logout is idempotent and does not
 reveal whether a token exists.
+- **A failed logout clears the cookie anyway.** A blank cookie answers 400 and an unexpected error, such as the database being down, answers 500; both responses
+delete the cookie. Keeping it would leave the user signed in on that browser: the front refreshes the session when the page loads, so whoever opens the app next would be
+inside the account. On a 500 nothing is saved, so the family stays active in the database (see Consequences).
 - **The front and the API share one origin behind a proxy**: the browser loads the app and calls `/api` from the same host. The app does not depend on CORS, and the CORS
 policy never allows credentials.
 - **Time is read from `TimeProvider`**, so expiration is tested with `FakeTimeProvider`.
@@ -86,7 +89,7 @@ one, so the session survives the logout. The fix is optimistic concurrency on `R
 - **Every login and refresh writes a row, and nothing deletes them.** With a 5-minute access token, a user active for one hour triggers 12 refreshes, three times as many as
 with 15 minutes. Cleaning up expired and revoked tokens is out of scope for now and will need a scheduled job.
 - **The deployment depends on a proxy** that serves the app and forwards `/api` to the API, in development and in production.
-- The 7 days count from each rotation, so a session used at least once a week never expires; there is no absolute maximum lifetime yet.
+- **A session has no absolute maximum lifetime yet.** The 7 days count from each rotation, so a session used at least once a week never expires. The same holds for a copy of the token: whoever already holds one can keep rotating it indefinitely. A logout that fails with a 500 makes this worse, because it clears the cookie without revoking the family, so the user believes the session ended while the copy keeps working. The fix is a maximum lifetime per family, left for a future ticket.
 
 ## References
 
