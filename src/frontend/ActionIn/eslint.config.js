@@ -3,6 +3,7 @@ const eslint = require('@eslint/js');
 const { defineConfig } = require('eslint/config');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
+const noCrossFeatureImports = require('./eslint-rules/no-cross-feature-imports');
 
 module.exports = defineConfig([
   {
@@ -14,7 +15,15 @@ module.exports = defineConfig([
       angular.configs.tsRecommended,
     ],
     processor: angular.processInlineTemplates,
+    plugins: {
+      actionin: {
+        rules: {
+          'no-cross-feature-imports': noCrossFeatureImports,
+        },
+      },
+    },
     rules: {
+      'actionin/no-cross-feature-imports': 'error',
       '@angular-eslint/directive-selector': [
         'error',
         {

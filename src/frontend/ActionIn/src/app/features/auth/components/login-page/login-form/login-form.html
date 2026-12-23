@@ -1,0 +1,39 @@
+<div class="content">
+  <form class="form" [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="form__fields">
+      <mat-form-field appearance="outline">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" autocomplete="email" [formControl]="form.controls.email" />
+        @if (form.controls.email.hasError('required')) {
+          <mat-error>Email is required.</mat-error>
+        } @else if (form.controls.email.hasError('email')) {
+          <mat-error>Enter a valid email.</mat-error>
+        } @else if (form.controls.email.getError('emailTooLong'); as error) {
+          <mat-error>Email must have at most {{ error.requiredLength }} characters.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Password</mat-label>
+        <input
+          matInput
+          type="password"
+          autocomplete="current-password"
+          [formControl]="form.controls.password"
+        />
+        @if (form.controls.password.hasError('required')) {
+          <mat-error>Password is required.</mat-error>
+        } @else if (form.controls.password.getError('passwordTooShort'); as error) {
+          <mat-error>Password must have at least {{ error.requiredLength }} characters.</mat-error>
+        } @else if (form.controls.password.getError('passwordTooLong'); as error) {
+          <mat-error>Password must have at most {{ error.requiredLength }} characters.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="form__button">
+      <button matButton="filled" type="submit">Login</button>
+    </div>
+  </form>
+  <p>Don't have an account? <a routerLink="/auth/register">Sign up</a></p>
+</div>
