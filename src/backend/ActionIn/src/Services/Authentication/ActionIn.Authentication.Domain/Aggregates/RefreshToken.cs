@@ -17,6 +17,8 @@ public sealed class RefreshToken : AggregateRoot
     public DateTimeOffset ExpiresAt { get; }
     public DateTimeOffset? RevokedAt { get; private set; }
 
+    public bool IsRevoked => RevokedAt is not null;
+
     private RefreshToken() { }
 
     private RefreshToken(string hash,
@@ -49,7 +51,7 @@ public sealed class RefreshToken : AggregateRoot
 
     public Result<RefreshToken> Rotate(string newHash, DateTimeOffset now, TimeSpan lifetime)
     {
-        if (RevokedAt is not null)
+        if (IsRevoked)
             return Result<RefreshToken>.Failure(AuthenticationErrors.RefreshToken.AlreadyRevoked);
 
         if (IsExpired(now))
@@ -62,14 +64,14 @@ public sealed class RefreshToken : AggregateRoot
 
     public Result Revoke(DateTimeOffset now)
     {
-        if (RevokedAt is not null)
+        if (IsRevoked)
             return Result.Failure(AuthenticationErrors.RefreshToken.AlreadyRevoked);
 
         RevokedAt = now;
         return Result.Success();
     }
 
-    public bool IsActive(DateTimeOffset now) => RevokedAt is null && !IsExpired(now);
+    public bool IsActive(DateTimeOffset now) => !IsRevoked && !IsExpired(now);
 
     private bool IsExpired(DateTimeOffset now) => now >= ExpiresAt;
 }
