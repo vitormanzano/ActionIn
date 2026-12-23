@@ -1,4 +1,5 @@
 using ActionIn.Authentication.Domain.Aggregates;
+using ActionIn.Authentication.Domain.Errors;
 using ActionIn.Core.Results;
 
 namespace ActionIn.Authentication.Domain.Services;
@@ -12,7 +13,10 @@ public class RefreshTokenRotationService(IFamilyTokenService familyTokenService)
         CancellationToken ct = default)
     {
         if (current.IsRevoked)
+        {
             await familyTokenService.RevokeFamilyAsync(current.FamilyId, now, ct);
+            return Result<RefreshToken>.Failure(AuthenticationErrors.RefreshToken.AlreadyRevoked);
+        }
 
         return current.Rotate(newHash, now, lifetime);
     }
