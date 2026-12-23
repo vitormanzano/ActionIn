@@ -10,7 +10,7 @@ public sealed record Password
 
     /// <summary>
     /// Maximum length of the plain-text password. Rejects oversized input before
-    /// it reaches the hasher (PBKDF2, 100k iterations), so a single request cannot
+    /// it reaches the hasher (PBKDF2, 220k iterations), so a single request cannot
     /// burn CPU. Not related to the stored hash or the database column.
     /// </summary>
     public const int MaxLength = 128;
