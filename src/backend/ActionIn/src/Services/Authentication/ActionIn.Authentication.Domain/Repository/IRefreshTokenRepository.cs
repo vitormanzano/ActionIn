@@ -7,7 +7,7 @@ public interface IRefreshTokenRepository : IRepository<RefreshToken>
 {
     void Register(RefreshToken token);
     Task<RefreshToken?> GetByHashAsync(string hash, CancellationToken ct = default);
-    Task<IReadOnlyList<RefreshToken>> GetActiveByFamilyAsync(Guid familyId, CancellationToken ct = default);
+    Task<IReadOnlyList<RefreshToken>> GetUnrevokedByFamilyAsync(Guid familyId, CancellationToken ct = default);
 
 
 }

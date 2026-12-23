@@ -20,7 +20,7 @@ public class RefreshTokenRepositoryInMemory(IUnitOfWork? unitOfWork = null) : IR
     {
         return _refreshTokens.FirstOrDefault(r => r.Hash == hash);
     }
-    public async Task<IReadOnlyList<RefreshToken>> GetActiveByFamilyAsync(Guid familyId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<RefreshToken>> GetUnrevokedByFamilyAsync(Guid familyId, CancellationToken ct = default)
     {
         return _refreshTokens
             .Where(r => r.FamilyId == familyId && r.RevokedAt == null)

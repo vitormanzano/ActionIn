@@ -6,7 +6,7 @@ public class FamilyTokenService(IRefreshTokenRepository refreshTokenRepository) 
 {
     public async Task RevokeFamilyAsync(Guid familyId, DateTimeOffset now, CancellationToken ct = default)
     {
-        var tokens = await refreshTokenRepository.GetActiveByFamilyAsync(familyId, ct);
+        var tokens = await refreshTokenRepository.GetUnrevokedByFamilyAsync(familyId, ct);
 
         foreach (var token in tokens)
         {

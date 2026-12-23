@@ -34,8 +34,8 @@ public class RefreshCommandHandler(IRefreshTokenRepository refreshTokenRepositor
         {
             // A refused rotation can still have changes to save: reusing a revoked token revokes its whole family.
             // Without this commit the client gets the same 401, but the family stays active in the database.
-            var revokeCommit = await refreshTokenRepository.UnitOfWork.Commit(ct);
-            return Result<RefreshResult>.Failure(revokeCommit.IsFailure ? revokeCommit.Error : rotateResult.Error);
+            var refulsalCommit = await refreshTokenRepository.UnitOfWork.Commit(ct);
+            return Result<RefreshResult>.Failure(refulsalCommit.IsFailure ? refulsalCommit.Error : rotateResult.Error);
         }
 
         var accessToken = tokenProvider.GenerateAccessToken(existing.AccountId);

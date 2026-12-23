@@ -70,7 +70,7 @@ public class FamilyTokenServiceTest
     }
 
     [Fact]
-    public async Task RevokeFamilyAsync_FamilyWithoutActiveToken_DoesNothing()
+    public async Task RevokeFamilyAsync_AlreadyRevokedFamily_KeepsTheRevocationTime()
     {
         RefreshToken token = IssuedToken();
         _repository.Register(token);
@@ -81,4 +81,14 @@ public class FamilyTokenServiceTest
         Assert.Equal(Now, token.RevokedAt);
     }
 
+    [Fact]
+    public async Task RevokeFamilyAsync_ExpiredToken_IsAlsoRevoked()
+    {
+        RefreshToken token = IssuedToken();
+        _repository.Register(token);
+
+        await _service.RevokeFamilyAsync(token.FamilyId, token.ExpiresAt);
+
+        Assert.Equal(token.ExpiresAt, token.RevokedAt);
+    }
 }

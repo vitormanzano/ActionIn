@@ -55,7 +55,7 @@ cookie to the authentication endpoints, so no other request carries it.
 cookie. A family is the chain of tokens that started at one login.
 - **Reuse revokes the family.** Presenting a token that was already rotated returns 401 and revokes every token of its family, because either the user or an attacker holds
 a copy, and the server cannot tell which.
-- **Logout ends the session and clears the cookie** (`POST /api/v1/auth/logout`). It revokes every active token in the family of the presented token, not only the
+- **Logout ends the session and clears the cookie** (`POST /api/v1/auth/logout`). It revokes every token in the family that is not revoked yet of the presented token, not only the
 presented one: the browser may still hold a token that was already rotated, and revoking only that one would leave the session alive. A token that does not exist also
 answers 204 and clears the cookie, so logout is idempotent and does not reveal whether a token exists.
 - **Logout does not require the access token**, because the refresh token already proves possession of the session: `/refresh` accepts it alone to extend that session.

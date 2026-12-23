@@ -19,7 +19,7 @@ public class RefreshTokenRepository(AuthenticationContext context) : IRefreshTok
         return await context.RefreshTokens.FirstOrDefaultAsync(r => r.Hash == hash, ct);
     }
 
-    public async Task<IReadOnlyList<RefreshToken>> GetActiveByFamilyAsync(Guid familyId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<RefreshToken>> GetUnrevokedByFamilyAsync(Guid familyId, CancellationToken ct = default)
     {
         return await context.RefreshTokens
           .Where(r => r.FamilyId == familyId && r.RevokedAt == null)
