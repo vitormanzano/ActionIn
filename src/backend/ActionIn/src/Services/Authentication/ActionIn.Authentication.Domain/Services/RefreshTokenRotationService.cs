@@ -5,7 +5,11 @@ namespace ActionIn.Authentication.Domain.Services;
 
 public class RefreshTokenRotationService(IFamilyTokenService familyTokenService) : IRefreshTokenRotationService
 {
-    public async Task<Result<RefreshToken>> RotateAsync(RefreshToken current, string newHash, DateTimeOffset now, TimeSpan lifetime, CancellationToken ct = default)
+    public async Task<Result<RefreshToken>> RotateAsync(RefreshToken current,
+        string newHash,
+        DateTimeOffset now,
+        TimeSpan lifetime,
+        CancellationToken ct = default)
     {
         if (current.IsRevoked)
             await familyTokenService.RevokeFamilyAsync(current.FamilyId, now, ct);
