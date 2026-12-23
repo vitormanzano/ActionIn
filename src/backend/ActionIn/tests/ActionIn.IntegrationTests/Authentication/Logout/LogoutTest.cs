@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.Net.Http.Headers;
 
 namespace ActionIn.IntegrationTests.Authentication.Logout;
@@ -96,7 +97,7 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Logout_WithRefreshTokenOfAnotherAccount_ClearsCookieWithoutRevokingIt()
+    public async Task Logout_WithAccessTokenOfAnotherAccount_RevokesTheSessionOfTheCookie()
     {
         HttpClient client = CreateClient();
         await RegisterAccountAsync(client, Alice);
@@ -104,16 +105,18 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Session alice = await LoginAsync(client, Alice);
         Session bruno = await LoginAsync(client, Bruno);
 
+        // Two tabs of one browser: the old tab still holds Alice's access token in memory, but the tabs share
+        // the cookie, and Bruno logged in last. The cookie is the session of the browser.
         HttpResponseMessage response = await LogoutAsync(client, alice.AccessToken, bruno.RefreshToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
 
         RefreshToken brunoToken = Assert.Single(await GetRefreshTokensAsync(Bruno));
-        Assert.Null(brunoToken.RevokedAt);
+        Assert.NotNull(brunoToken.RevokedAt);
 
-        HttpResponseMessage refresh = await RefreshAsync(client, bruno.RefreshToken);
-        Assert.Equal(HttpStatusCode.OK, refresh.StatusCode);
+        RefreshToken aliceToken = Assert.Single(await GetRefreshTokensAsync(Alice));
+        Assert.Null(aliceToken.RevokedAt);
     }
 
     [Fact]
@@ -141,7 +144,7 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         await RegisterAccountAsync(client, Alice);
         Session session = await LoginAsync(client, Alice);
 
-        // The access token gets the request past the authorization middleware, so the 401 comes from the action.
+        // The access token does not replace the cookie: the cookie is what identifies the session to end.
         HttpResponseMessage response = await LogoutAsync(client, session.AccessToken, refreshToken);
 
         await AssertUnauthorizedAsync(response, AuthenticationErrors.RefreshToken.Missing);
@@ -203,7 +206,7 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Logout_WithoutAccessToken_ReturnsUnauthorizedAndKeepsTheSession()
+    public async Task Logout_WithoutAccessToken_RevokesTokenAndClearsCookie()
     {
         HttpClient client = CreateClient();
         await RegisterAccountAsync(client, Alice);
@@ -211,11 +214,34 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
 
         HttpResponseMessage response = await LogoutAsync(client, accessToken: null, session.RefreshToken);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.False(response.Headers.Contains(HeaderNames.SetCookie));
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
 
         RefreshToken stored = Assert.Single(await GetRefreshTokensAsync(Alice));
-        Assert.Null(stored.RevokedAt);
+        Assert.NotNull(stored.RevokedAt);
+    }
+
+    [Fact]
+    public async Task Logout_WithExpiredAccessToken_RevokesTokenAndClearsCookie()
+    {
+        HttpClient client = CreateClient();
+        await RegisterAccountAsync(client, Alice);
+
+        // Log in one hour ago, so the access token is expired for the fake clock and for the real one.
+        DateTimeOffset now = _factory.Clock.GetUtcNow();
+        _factory.Clock.AdjustTime(now.AddHours(-1));
+        Session session = await LoginAsync(client, Alice);
+        _factory.Clock.AdjustTime(now);
+        Assert.True(new JsonWebToken(session.AccessToken).ValidTo < now.UtcDateTime.AddMinutes(-5));
+
+        // The browser sends both: the front still holds the expired access token (ADR 0012).
+        HttpResponseMessage response = await LogoutAsync(client, session.AccessToken, session.RefreshToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
+
+        RefreshToken stored = Assert.Single(await GetRefreshTokensAsync(Alice));
+        Assert.NotNull(stored.RevokedAt);
     }
 
     private sealed record Session(string AccessToken, string RefreshToken);

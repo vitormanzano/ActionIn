@@ -55,10 +55,13 @@ cookie to the authentication endpoints, so no other request carries it.
 cookie. A family is the chain of tokens that started at one login.
 - **Reuse revokes the family.** Presenting a token that was already rotated returns 401 and revokes every token of its family, because either the user or an attacker holds
 a copy, and the server cannot tell which.
-- **Logout ends the session and clears the cookie** (`POST /api/v1/auth/logout`, which requires the access token). It revokes every active token in the family of the
-presented token, not only the presented one: the browser may still hold a token that was already rotated, and revoking only that one would leave the session alive. A
-token that does not exist or belongs to another account is left untouched. Either way the call answers 204 and clears the cookie, so logout is idempotent and does not
-reveal whether a token exists.
+- **Logout ends the session and clears the cookie** (`POST /api/v1/auth/logout`). It revokes every active token in the family of the presented token, not only the
+presented one: the browser may still hold a token that was already rotated, and revoking only that one would leave the session alive. A token that does not exist also
+answers 204 and clears the cookie, so logout is idempotent and does not reveal whether a token exists.
+- **Logout does not require the access token**, because the refresh token already proves possession of the session: `/refresh` accepts it alone to extend that session.
+Requiring the JWT would protect nothing, since whoever holds the cookie can get one from `/refresh`, and it would fail an honest user: with an expired access token the
+logout would answer 401 before reaching the action and leave the user signed in. An access token sent with the request is ignored, so the cookie alone decides which session
+ends. OAuth 2.0 token revocation (RFC 7009) follows the same idea: the client presents the token to revoke, and an unknown token is not an error.
 - **A failed logout clears the cookie anyway.** A blank cookie answers 400 and an unexpected error, such as the database being down, answers 500; both responses
 delete the cookie. Keeping it would leave the user signed in on that browser: the front refreshes the session when the page loads, so whoever opens the app next would be
 inside the account. On a 500 nothing is saved, so the family stays active in the database (see Consequences).
@@ -85,6 +88,8 @@ both succeed. Two refreshes with the same cookie that overlap both rotate it and
 saved sees a rotated token, and then it is treated as reuse and logs the user out. A logout that overlaps a refresh revokes the token it read while the refresh saves a new
 one, so the session survives the logout. The fix is optimistic concurrency on `RefreshToken` with the Postgres `xmin` column, the mechanism ticket 036 introduces for
 `Action`. Until then, the front must send only one refresh at a time and wait for it before logging out.
+- **Whoever holds the refresh token can end the session.** This is accepted because the same person can already do worse with `/refresh`, which keeps the session alive.
+`SameSite=Strict` stops other sites from triggering a logout with the user's cookie; a compromised subdomain could still do it, and the damage is one forced login.
 - **Reloading the page loses the access token**, so the front makes a refresh call on startup before the first authenticated request.
 - **Every login and refresh writes a row, and nothing deletes them.** With a 5-minute access token, a user active for one hour triggers 12 refreshes, three times as many as
 with 15 minutes. Cleaning up expired and revoked tokens is out of scope for now and will need a scheduled job.
@@ -95,5 +100,6 @@ with 15 minutes. Cleaning up expired and revoked tokens is out of scope for now 
 
 - ADR 0006, ADR 0011, ADR 0013
 - https://datatracker.ietf.org/doc/html/rfc9700
+- https://datatracker.ietf.org/doc/html/rfc7009
 - https://developer.mozilla.org/docs/Web/HTTP/Headers/Set-Cookie
 - https://learn.microsoft.com/aspnet/core/security/authentication/

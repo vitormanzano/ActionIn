@@ -17,7 +17,7 @@ public sealed class LogoutCommandHandler(IRefreshTokenRepository refreshTokenRep
 
         var existing = await refreshTokenRepository.GetByHashAsync(hash, ct);
 
-        if (existing is null || existing.AccountId != command.AccountId)
+        if (existing is null)
             return Result.Success();
 
         DateTimeOffset now = timeProvider.GetUtcNow();

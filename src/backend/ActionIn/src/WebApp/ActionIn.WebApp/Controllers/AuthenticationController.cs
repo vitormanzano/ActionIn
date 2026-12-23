@@ -71,6 +71,7 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
     }
 
     [HttpPost("logout")]
+    [AllowAnonymous]
     public async Task<IActionResult> Logout(CancellationToken ct = default)
     {
         string? presented = Request.Cookies[RefreshTokenCookieName];
@@ -88,9 +89,7 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
             return Task.CompletedTask;
         });
 
-        var accountId = User.GetUserId();
-
-        var command = new LogoutCommand(presented, accountId);
+        var command = new LogoutCommand(presented);
 
         var result = await sender.Send(command, ct);
 
