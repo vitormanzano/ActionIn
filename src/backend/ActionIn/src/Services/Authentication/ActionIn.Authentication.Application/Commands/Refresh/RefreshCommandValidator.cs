@@ -4,7 +4,7 @@ using FluentValidation;
 
 namespace ActionIn.Authentication.Application.Commands.Refresh;
 
-public class RefreshCommandValidator : AbstractValidator<RefreshCommand>
+public sealed class RefreshCommandValidator : AbstractValidator<RefreshCommand>
 {
     public RefreshCommandValidator()
     {

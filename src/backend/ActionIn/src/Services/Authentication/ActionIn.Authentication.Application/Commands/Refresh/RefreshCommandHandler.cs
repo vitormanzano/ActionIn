@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace ActionIn.Authentication.Application.Commands.Refresh;
 
-public class RefreshCommandHandler(IRefreshTokenRepository refreshTokenRepository,
+public sealed class RefreshCommandHandler(IRefreshTokenRepository refreshTokenRepository,
                                    ITokenProvider tokenProvider,
                                    IRefreshTokenRotationService rotationService,
                                    TimeProvider timeProvider,

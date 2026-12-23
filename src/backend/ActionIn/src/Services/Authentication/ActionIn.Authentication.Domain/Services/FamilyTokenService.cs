@@ -2,7 +2,7 @@ using ActionIn.Authentication.Domain.Repository;
 
 namespace ActionIn.Authentication.Domain.Services;
 
-public class FamilyTokenService(IRefreshTokenRepository refreshTokenRepository) : IFamilyTokenService
+public sealed class FamilyTokenService(IRefreshTokenRepository refreshTokenRepository) : IFamilyTokenService
 {
     public async Task RevokeFamilyAsync(Guid familyId, DateTimeOffset now, CancellationToken ct = default)
     {

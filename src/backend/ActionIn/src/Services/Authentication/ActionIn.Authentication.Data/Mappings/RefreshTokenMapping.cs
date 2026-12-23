@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace ActionIn.Authentication.Data.Mappings;
 
-public class RefreshTokenMapping : IEntityTypeConfiguration<RefreshToken>
+public sealed class RefreshTokenMapping : IEntityTypeConfiguration<RefreshToken>
 {
     public const string HashIndex = "ix_refresh_tokens_hash";
     public const string FamilyIdIndex = "ix_refresh_tokens_family_id";

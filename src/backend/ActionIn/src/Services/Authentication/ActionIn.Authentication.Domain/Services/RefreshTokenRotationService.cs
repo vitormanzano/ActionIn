@@ -4,7 +4,7 @@ using ActionIn.Core.Results;
 
 namespace ActionIn.Authentication.Domain.Services;
 
-public class RefreshTokenRotationService(IFamilyTokenService familyTokenService) : IRefreshTokenRotationService
+public sealed class RefreshTokenRotationService(IFamilyTokenService familyTokenService) : IRefreshTokenRotationService
 {
     public async Task<Result<RefreshToken>> RotateAsync(RefreshToken current,
         string newHash,

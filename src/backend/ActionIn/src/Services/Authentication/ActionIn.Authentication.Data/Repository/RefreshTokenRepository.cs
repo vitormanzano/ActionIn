@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ActionIn.Authentication.Data.Repository;
 
-public class RefreshTokenRepository(AuthenticationContext context) : IRefreshTokenRepository
+public sealed class RefreshTokenRepository(AuthenticationContext context) : IRefreshTokenRepository
 {
     public IUnitOfWork UnitOfWork => context;
 
