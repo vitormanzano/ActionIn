@@ -55,7 +55,7 @@ cookie to the authentication endpoints, so no other request carries it.
 cookie. A family is the chain of tokens that started at one login.
 - **Reuse revokes the family.** Presenting a token that was already rotated returns 401 and revokes every token of its family, because either the user or an attacker holds
 a copy, and the server cannot tell which.
-- **Logout ends the session and clears the cookie** (`POST /api/v1/auth/logout`). It revokes every token in the family that is not revoked yet of the presented token, not only the
+- **Logout ends the session and clears the cookie** (`POST /api/v1/auth/logout`). It revokes every token not revoked yet in the family of the presented token, not only the
 presented one: the browser may still hold a token that was already rotated, and revoking only that one would leave the session alive. A token that does not exist also
 answers 204 and clears the cookie, so logout is idempotent and does not reveal whether a token exists.
 - **Logout does not require the access token**, because the refresh token already proves possession of the session: `/refresh` accepts it alone to extend that session.
@@ -65,6 +65,9 @@ ends. OAuth 2.0 token revocation (RFC 7009) follows the same idea: the client pr
 - **A failed logout clears the cookie anyway.** A blank cookie answers 400 and an unexpected error, such as the database being down, answers 500; both responses
 delete the cookie. Keeping it would leave the user signed in on that browser: the front refreshes the session when the page loads, so whoever opens the app next would be
 inside the account. On a 500 nothing is saved, so the family stays active in the database (see Consequences).
+- **A refresh that ends in a 500 keeps the cookie**, unlike logout, because the user asked to stay signed in. When the save fails the rotation is not stored, so the
+presented token is still valid and the next refresh can succeed; clearing the cookie would turn a short outage into a forced login. A refresh that is refused (a blank,
+unknown, expired or reused token) does clear it, because that token will never work again.
 - **The front and the API share one origin behind a proxy**: the browser loads the app and calls `/api` from the same host. The app does not depend on CORS, and the CORS
 policy never allows credentials.
 - **Time is read from `TimeProvider`**, so expiration is tested with `FakeTimeProvider`.

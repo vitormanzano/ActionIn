@@ -11,6 +11,7 @@ using ActionIn.Core.Results;
 using ActionIn.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -162,6 +163,37 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
 
         RefreshTokenCookieHelper.AssertRefreshTokenCookieCleared(response);
     }
+
+    [Fact]
+    public async Task Refresh_WhenSavingFails_ReturnsServerErrorKeepsTheCookie()
+    {
+        HttpClient client = CreateClient();
+        await RegisterAccountAsync(client);
+        string token = await LoginAsync(client);
+
+        // Only this factory fails to save; registration and login above used the normal one.
+        await using WebApplicationFactory<Program> failingFactory = _factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+                services.ConfigureDbContext<AuthenticationContext>(options =>
+                    options.AddInterceptors(new FailingSaveChangesInterceptor()))));
+        HttpClient failingClient = failingFactory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        HttpResponseMessage response = await RefreshAsync(failingClient, token);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+
+        // That response should not have a RT cookie
+        // Keeps the previous cookie
+        Assert.False(response.Headers.Contains(HeaderNames.SetCookie));
+
+        RefreshToken stored = Assert.Single(await GetRefreshTokensAsync());
+        Assert.Null(stored.RevokedAt);
+
+        response = await RefreshAsync(client, token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     private HttpClient CreateClient() =>
         _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
 
