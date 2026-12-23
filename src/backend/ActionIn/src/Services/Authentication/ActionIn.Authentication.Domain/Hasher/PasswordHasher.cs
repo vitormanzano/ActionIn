@@ -6,9 +6,9 @@ public sealed class PasswordHasher : IPasswordHasher
 {
     private const int SaltSize = 16;
     private const int HashSize = 32;
-    private const int Iterations = 100000;
+    private const int Iterations = 220000;
 
-    private static readonly HashAlgorithmName Algorithm = HashAlgorithmName.SHA3_512;
+    private static readonly HashAlgorithmName Algorithm = HashAlgorithmName.SHA512;
 
     public string Hash(string password)
     {
