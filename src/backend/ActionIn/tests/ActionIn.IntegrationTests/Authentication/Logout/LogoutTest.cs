@@ -244,6 +244,27 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.NotNull(stored.RevokedAt);
     }
 
+    [Fact]
+    public async Task Logout_WhenTheClientDisconnects_StillRevokesTheSession()
+    {
+        HttpClient client = CreateClient();
+        await RegisterAccountAsync(client, Alice);
+        Session session = await LoginAsync(client, Alice);
+
+        using var clientAbort = new CancellationTokenSource();
+        var interceptor = new ClientAbortInterceptor(clientAbort);
+        await using WebApplicationFactory<Program> abortingFactory = _factory.WithDbInterceptor(interceptor);
+        HttpClient abortingClient = abortingFactory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            LogoutAsync(abortingClient, session.AccessToken, session.RefreshToken, clientAbort.Token));
+        await interceptor.SaveFinished;
+
+        // No response reached the browser, so the database is the only proof that the session ended.
+        RefreshToken stored = Assert.Single(await GetRefreshTokensAsync(Alice));
+        Assert.NotNull(stored.RevokedAt);
+    }
+
     private sealed record Session(string AccessToken, string RefreshToken);
 
     private HttpClient CreateClient() =>
@@ -282,7 +303,7 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         return await client.SendAsync(request);
     }
 
-    private static async Task<HttpResponseMessage> LogoutAsync(HttpClient client, string? accessToken, string? refreshToken)
+    private static async Task<HttpResponseMessage> LogoutAsync(HttpClient client, string? accessToken, string? refreshToken, CancellationToken ct = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, LogoutUrl);
 
@@ -292,7 +313,7 @@ public sealed class LogoutTest(PostgreSqlFixture postgres) : IAsyncLifetime
         if (refreshToken is not null)
             request.Headers.Add(HeaderNames.Cookie, $"{RefreshCookieName}={refreshToken}");
 
-        return await client.SendAsync(request);
+        return await client.SendAsync(request, ct);
     }
 
 

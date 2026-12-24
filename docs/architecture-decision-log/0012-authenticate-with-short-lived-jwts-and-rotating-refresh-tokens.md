@@ -68,6 +68,10 @@ inside the account. On a 500 nothing is saved, so the family stays active in the
 - **A refresh that ends in a 500 keeps the cookie**, unlike logout, because the user asked to stay signed in. When the save fails the rotation is not stored, so the
 presented token is still valid and the next refresh can succeed; clearing the cookie would turn a short outage into a forced login. A refresh that is refused (a blank,
 unknown, expired or reused token) does clear it, because that token will never work again.
+- **A client that disconnects cannot cancel a revocation.** Logout ignores the cancellation of the request, because the user already asked to leave and closing the tab does not
+take that back. A refresh ignores it once the token is found, so a reused token revokes its family even if the caller, who may be the attacker, hangs up. The save of a
+successful rotation still respects it: cancelling before the commit stores nothing and leaves the presented token valid, while saving a rotation whose cookie never reaches
+the browser would make the next refresh look like reuse.
 - **The front and the API share one origin behind a proxy**: the browser loads the app and calls `/api` from the same host. The app does not depend on CORS, and the CORS
 policy never allows credentials.
 - **Time is read from `TimeProvider`**, so expiration is tested with `FakeTimeProvider`.
@@ -91,6 +95,8 @@ both succeed. Two refreshes with the same cookie that overlap both rotate it and
 saved sees a rotated token, and then it is treated as reuse and logs the user out. A logout that overlaps a refresh revokes the token it read while the refresh saves a new
 one, so the session survives the logout. The fix is optimistic concurrency on `RefreshToken` with the Postgres `xmin` column, the mechanism ticket 036 introduces for
 `Action`. Until then, the front must send only one refresh at a time and wait for it before logging out.
+- **A response lost after the commit logs the user out.** If the connection drops when the rotation is already saved, the browser keeps the rotated token and its next refresh is
+treated as reuse. Respecting the cancellation makes this rarer but cannot rule it out.
 - **Whoever holds the refresh token can end the session.** This is accepted because the same person can already do worse with `/refresh`, which keeps the session alive.
 `SameSite=Strict` stops other sites from triggering a logout with the user's cookie; a compromised subdomain could still do it, and the damage is one forced login.
 - **Reloading the page loses the access token**, so the front makes a refresh call on startup before the first authenticated request.

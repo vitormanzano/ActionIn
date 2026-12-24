@@ -194,6 +194,50 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Refresh_WithRotatedToken_WhenTheClientDisconnects_StillRevokesTheFamily()
+    {
+        HttpClient client = CreateClient();
+        await RegisterAccountAsync(client);
+        string token = await LoginAsync(client);
+        Assert.Equal(HttpStatusCode.OK, (await RefreshAsync(client, token)).StatusCode);
+
+        using var clientAbort = new CancellationTokenSource();
+        var interceptor = new ClientAbortInterceptor(clientAbort);
+        await using WebApplicationFactory<Program> abortingFactory = _factory.WithDbInterceptor(interceptor);
+        HttpClient abortingClient = abortingFactory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => RefreshAsync(abortingClient, token, clientAbort.Token));
+        await interceptor.SaveFinished;
+
+        List<RefreshToken> tokens = await GetRefreshTokensAsync();
+        Assert.Equal(2, tokens.Count);
+        Assert.All(tokens, t => Assert.NotNull(t.RevokedAt));
+    }
+
+    [Fact]
+    public async Task Refresh_WhenTheClientDisconnects_KeepsThePresentedTokenValid()
+    {
+        HttpClient client = CreateClient();
+        await RegisterAccountAsync(client);
+        string token = await LoginAsync(client);
+
+        using var clientAbort = new CancellationTokenSource();
+        var interceptor = new ClientAbortInterceptor(clientAbort);
+        await using WebApplicationFactory<Program> abortingFactory = _factory.WithDbInterceptor(interceptor);
+        HttpClient abortingClient = abortingFactory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => RefreshAsync(abortingClient, token, clientAbort.Token));
+        await interceptor.SaveFinished;
+
+        // The browser never got the new cookie. Had the rotation been saved, the next refresh would present a
+        // rotated token and be treated as reuse, so a successful rotation must respect the cancellation.
+        RefreshToken stored = Assert.Single(await GetRefreshTokensAsync());
+        Assert.Null(stored.RevokedAt);
+
+        Assert.Equal(HttpStatusCode.OK, (await RefreshAsync(client, token)).StatusCode);
+    }
+
     private HttpClient CreateClient() =>
         _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
 
@@ -220,14 +264,14 @@ public sealed class RefreshTest(PostgreSqlFixture postgres) : IAsyncLifetime
 
     }
 
-    private static async Task<HttpResponseMessage> RefreshAsync(HttpClient client, string? refreshToken)
+    private static async Task<HttpResponseMessage> RefreshAsync(HttpClient client, string? refreshToken, CancellationToken ct = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, RefreshUrl);
 
         if (refreshToken is not null)
             request.Headers.Add(HeaderNames.Cookie, $"{RefreshCookieName}={refreshToken}");
 
-        return await client.SendAsync(request);
+        return await client.SendAsync(request, ct);
     }
 
     private static async Task AssertUnauthorizedAsync(HttpResponseMessage response, Error expected)

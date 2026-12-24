@@ -72,7 +72,7 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
 
     [HttpPost("logout")]
     [AllowAnonymous]
-    public async Task<IActionResult> Logout(CancellationToken ct = default)
+    public async Task<IActionResult> Logout()
     {
         string? presented = Request.Cookies[RefreshTokenCookieName];
 
@@ -91,7 +91,8 @@ public class AuthenticationController(IMediatrHandler sender, TimeProvider timeP
 
         var command = new LogoutCommand(presented);
 
-        var result = await sender.Send(command, ct);
+        // The user asked to leave, a closed tab must not cancel the revocation
+        var result = await sender.Send(command, CancellationToken.None);
 
         return result.ToActionResult(this, () => NoContent());
     }

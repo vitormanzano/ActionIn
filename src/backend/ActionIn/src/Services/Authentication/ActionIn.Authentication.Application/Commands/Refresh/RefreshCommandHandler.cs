@@ -28,13 +28,14 @@ public sealed class RefreshCommandHandler(IRefreshTokenRepository refreshTokenRe
 
         var secret = tokenProvider.GenerateRefreshToken();
 
-        var rotateResult = await rotationService.RotateAsync(existing, secret.Hash, timeProvider.GetUtcNow(), _settings.Lifetime, ct);
+        // From here on the client cannot cancel, a reused token must revoke its family even if the caller hangs up
+        var rotateResult = await rotationService.RotateAsync(existing, secret.Hash, timeProvider.GetUtcNow(), _settings.Lifetime, CancellationToken.None);
 
         if (rotateResult.IsFailure)
         {
             // A refused rotation can still have changes to save: reusing a revoked token revokes its whole family.
             // Without this commit the client gets the same 401, but the family stays active in the database.
-            var refusalCommit = await refreshTokenRepository.UnitOfWork.Commit(ct);
+            var refusalCommit = await refreshTokenRepository.UnitOfWork.Commit(CancellationToken.None);
             return Result<RefreshResult>.Failure(refusalCommit.IsFailure ? refusalCommit.Error : rotateResult.Error);
         }
 
