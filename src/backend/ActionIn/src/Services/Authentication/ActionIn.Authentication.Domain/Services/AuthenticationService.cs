@@ -1,3 +1,4 @@
+using ActionIn.Authentication.Domain.Aggregates;
 using ActionIn.Authentication.Domain.Hasher;
 using ActionIn.Core.Results;
 

@@ -1,5 +1,5 @@
 using ActionIn.Authentication.Data.Repository;
-using ActionIn.Authentication.Domain;
+using ActionIn.Authentication.Domain.Aggregates;
 using ActionIn.Authentication.Domain.ValueObjects;
 using ActionIn.Core.Results;
 using ActionIn.IntegrationTests.Infrastructure;

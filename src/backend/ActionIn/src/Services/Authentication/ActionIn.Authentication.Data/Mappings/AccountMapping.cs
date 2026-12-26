@@ -1,7 +1,7 @@
+using ActionIn.Authentication.Domain.Aggregates;
+using ActionIn.Authentication.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using ActionIn.Authentication.Domain;
-using ActionIn.Authentication.Domain.ValueObjects;
 
 namespace ActionIn.Authentication.Data.Mappings;
 

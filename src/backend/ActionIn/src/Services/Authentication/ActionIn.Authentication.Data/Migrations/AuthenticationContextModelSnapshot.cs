@@ -23,93 +23,87 @@ namespace ActionIn.Authentication.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("ActionIn.Authentication.Domain.Account", b =>
+            modelBuilder.Entity("ActionIn.Authentication.Domain.Aggregates.Account", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("Password")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("password");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("username");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounts_email");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounts_username");
 
                     b.ToTable("accounts", "authentication");
                 });
 
-            modelBuilder.Entity("ActionIn.Authentication.Domain.Account", b =>
+            modelBuilder.Entity("ActionIn.Authentication.Domain.Aggregates.RefreshToken", b =>
                 {
-                    b.OwnsOne("ActionIn.Authentication.Domain.ValueObjects.Email", "Email", b1 =>
-                        {
-                            b1.Property<Guid>("AccountId")
-                                .HasColumnType("uuid");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
-                            b1.Property<string>("Address")
-                                .IsRequired()
-                                .HasMaxLength(254)
-                                .HasColumnType("character varying(254)")
-                                .HasColumnName("email");
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
 
-                            b1.HasKey("AccountId");
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
 
-                            b1.HasIndex("Address")
-                                .IsUnique()
-                                .HasDatabaseName("ix_accounts_email");
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
 
-                            b1.ToTable("accounts", "authentication");
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("hash")
+                        .IsFixedLength();
 
-                            b1.WithOwner()
-                                .HasForeignKey("AccountId");
-                        });
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
 
-                    b.OwnsOne("ActionIn.Authentication.Domain.ValueObjects.Password", "Password", b1 =>
-                        {
-                            b1.Property<Guid>("AccountId")
-                                .HasColumnType("uuid");
+                    b.HasKey("Id");
 
-                            b1.Property<string>("Hash")
-                                .IsRequired()
-                                .HasMaxLength(128)
-                                .HasColumnType("character varying(128)")
-                                .HasColumnName("password");
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_refresh_tokens_account_id");
 
-                            b1.HasKey("AccountId");
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_refresh_tokens_family_id");
 
-                            b1.ToTable("accounts", "authentication");
+                    b.HasIndex("Hash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_refresh_tokens_hash");
 
-                            b1.WithOwner()
-                                .HasForeignKey("AccountId");
-                        });
-
-                    b.OwnsOne("ActionIn.Authentication.Domain.ValueObjects.Username", "Username", b1 =>
-                        {
-                            b1.Property<Guid>("AccountId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<string>("Text")
-                                .IsRequired()
-                                .HasMaxLength(30)
-                                .HasColumnType("character varying(30)")
-                                .HasColumnName("username");
-
-                            b1.HasKey("AccountId");
-
-                            b1.HasIndex("Text")
-                                .IsUnique()
-                                .HasDatabaseName("ix_accounts_username");
-
-                            b1.ToTable("accounts", "authentication");
-
-                            b1.WithOwner()
-                                .HasForeignKey("AccountId");
-                        });
-
-                    b.Navigation("Email")
-                        .IsRequired();
-
-                    b.Navigation("Password")
-                        .IsRequired();
-
-                    b.Navigation("Username")
-                        .IsRequired();
+                    b.ToTable("refresh_tokens", "authentication");
                 });
 #pragma warning restore 612, 618
         }

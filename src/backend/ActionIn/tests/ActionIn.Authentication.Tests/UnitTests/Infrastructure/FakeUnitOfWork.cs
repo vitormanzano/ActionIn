@@ -3,12 +3,10 @@ using ActionIn.Core.Results;
 
 namespace ActionIn.Authentication.Tests.UnitTests.Infrastructure;
 
-public class FakeUnitOfWork : IUnitOfWork
+public class FakeUnitOfWork(Result? result = null) : IUnitOfWork
 {
+    private readonly Result _result = result ?? Result.Success();
+
     public Task<Result> Commit(CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(Result.Success());
-    }
+        => Task.FromResult(_result);
 }
-
-

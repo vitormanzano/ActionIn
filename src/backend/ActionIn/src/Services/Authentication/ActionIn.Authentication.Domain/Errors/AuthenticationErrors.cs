@@ -58,6 +58,24 @@ public static class AuthenticationErrors
         public static readonly Error InvalidCredentials =
             Error.Unauthorized("Account.InvalidCredentials", "Invalid credentials.");
     }
+
+    public static class RefreshToken
+    {
+        public static readonly Error AlreadyRevoked =
+            Error.Unauthorized("RefreshToken.AlreadyRevoked", "Refresh token was already revoked.");
+
+        public static readonly Error Expired =
+            Error.Unauthorized("RefreshToken.Expired", "Refresh token has expired.");
+
+        public static readonly Error Empty =
+            Error.Validation("RefreshToken.Empty", "Refresh token is required.");
+
+        public static readonly Error NotFound =
+            Error.Unauthorized("RefreshToken.NotFound", "Refresh token was not found.");
+
+        public static readonly Error Missing =
+            Error.Unauthorized("RefreshToken.Missing", "Refresh token was not provided.");
+    }
 }
 
 

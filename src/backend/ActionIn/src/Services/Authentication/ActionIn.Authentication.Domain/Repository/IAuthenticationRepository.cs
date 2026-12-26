@@ -1,3 +1,4 @@
+using ActionIn.Authentication.Domain.Aggregates;
 using ActionIn.Authentication.Domain.ValueObjects;
 using ActionIn.Core.Data;
 

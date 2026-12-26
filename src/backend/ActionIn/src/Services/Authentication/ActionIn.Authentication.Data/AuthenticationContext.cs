@@ -1,5 +1,5 @@
 ﻿using ActionIn.Authentication.Data.Mappings;
-using ActionIn.Authentication.Domain;
+using ActionIn.Authentication.Domain.Aggregates;
 using ActionIn.Authentication.Domain.Errors;
 using ActionIn.Core.Data;
 using ActionIn.Core.Infrastructure.Interceptor;
@@ -15,6 +15,7 @@ public class AuthenticationContext(DbContextOptions<AuthenticationContext> optio
     public const string Schema = "authentication";
 
     public DbSet<Account> Accounts { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

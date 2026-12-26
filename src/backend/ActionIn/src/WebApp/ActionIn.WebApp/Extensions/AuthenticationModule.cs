@@ -26,6 +26,7 @@ public static class AuthenticationModule
         services.AddValidatorsFromAssembly(ApplicationAssembly);
         services.AddSmtp(configuration);
         services.AddTokenProvider();
+        services.AddRefreshToken(configuration);
 
         return services;
     }
@@ -35,9 +36,12 @@ public static class AuthenticationModule
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IAccountUniquenessPolicy, AccountUniquenessPolicy>();
+        services.AddScoped<IRefreshTokenRotationService, RefreshTokenRotationService>();
+        services.AddScoped<IFamilyTokenService, FamilyTokenService>();
 
         services.AddScoped<IAuthenticationRepository, AuthenticationRepository>();
         services.AddScoped<IAccountUniquenessChecker, AuthenticationRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
         return services;
     }
@@ -78,6 +82,16 @@ public static class AuthenticationModule
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ITokenProvider, JwtTokenProvider>();
+
+        return services;
+    }
+
+    private static IServiceCollection AddRefreshToken(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<RefreshTokenSettings>()
+            .Bind(configuration.GetSection(RefreshTokenSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         return services;
     }

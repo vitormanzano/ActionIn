@@ -1,3 +1,4 @@
+using ActionIn.Authentication.Domain.Aggregates;
 using ActionIn.Authentication.Domain.Errors;
 using ActionIn.Authentication.Domain.Repository;
 using ActionIn.Core.Results;

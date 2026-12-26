@@ -75,4 +75,63 @@ public class JwtTokenProviderTests
         Assert.Equal(_settings.Audience, Assert.Single(jwt.Audiences));
         Assert.Equal(SecurityAlgorithms.HmacSha256, jwt.Alg);
     }
+
+    [Fact]
+    public void GenerateRefreshToken_HashIsLowercaseSha256Hex()
+    {
+        var regexPattern = "^[0-9a-f]{64}$";
+        var refreshToken = CreateProvider().GenerateRefreshToken();
+
+        Assert.Matches(regexPattern, refreshToken.Hash);
+    }
+
+    [Fact]
+    public void GenerateRefreshToken_TokenHas43Characters()
+    {
+        var refreshToken = CreateProvider().GenerateRefreshToken();
+
+        Assert.Equal(43, refreshToken.Token.Length);
+    }
+
+    [Fact]
+    public void GenerateRefreshToken_TokenIsBase64Url()
+    {
+        var regexPattern = "^[A-Za-z0-9_-]+$";
+        var refreshToken = CreateProvider().GenerateRefreshToken();
+
+        Assert.Matches(regexPattern, refreshToken.Token);
+    }
+
+    [Fact]
+    public void GenerateRefreshToken_TwoCalls_ReturnTwoDifferentTokens()
+    {
+        var provider = CreateProvider();
+
+        var refreshToken1 = provider.GenerateRefreshToken();
+        var refreshToken2 = provider.GenerateRefreshToken();
+
+        Assert.NotEqual(refreshToken1.Token, refreshToken2.Token);
+    }
+
+    [Fact]
+    public void HashRefreshToken_ReturnsTheSameHashFromGenerateRefreshToken()
+    {
+        var provider = CreateProvider();
+
+        var refreshToken = provider.GenerateRefreshToken();
+
+        var hash = provider.HashRefreshToken(refreshToken.Token);
+
+        Assert.Equal(refreshToken.Hash, hash);
+    }
+
+    [Theory]
+    [InlineData("", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")]
+    [InlineData("abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")]
+    public void HashRefreshToken_MatchesKnownAnswerVector(string input, string expectedHex)
+    {
+        var actualHex = CreateProvider().HashRefreshToken(input);
+
+        Assert.Equal(expectedHex, actualHex);
+    }
 }

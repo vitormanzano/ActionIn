@@ -14,6 +14,21 @@ Monorepo; this file lives at the git root. Paths below are relative to it unless
 
 ActionIn is a social network where users start an "action" and friends see what they're doing and for how long. Only the Authentication module (FR01 register account) is implemented.
 
+## Roadmap (always follow it)
+
+All work follows the roadmap in `docs/roadmap/`. It is gitignored (local only), so read it from disk; `docs/ROADMAP_PROMPT.md` is the prompt it was generated from.
+
+- `docs/roadmap/README.md` — how to use it, the 11 engineering pillars, proposed ADRs, refactoring backlog, design-pattern catalog, "what not to use", ticket conventions.
+- `docs/roadmap/execution-order.md` — ticket order; the next ticket is the next number. `phase-<n>-*.md` holds each phase's tasks, acceptance criteria and tickets.
+- `docs/roadmap/learning-guide.md` — how each ticket is studied (prediction first, study skills, PR as decision log).
+
+When working on or discussing a task:
+
+- Find its ticket in the roadmap and stay inside its scope and acceptance criteria. If a request is outside the roadmap or out of order, say so before acting.
+- Apply best practices for the stack (.NET, EF Core, DDD, Angular, testing, security) together with the roadmap's own rules: write the ADR in the PR that makes the decision, respect the "what not to use" table, and apply the scout rule (small cleanup in a separate `refactor:` commit; big ones become tickets).
+- If something in the code or in a request contradicts a best practice or the roadmap, point it out and explain why instead of silently following it.
+- One ticket = one branch = one PR. The `- [ ]` of a task is checked only when its PR is merged into `main`.
+
 ## Backend commands
 
 `docker compose up -d` from the root starts Postgres. The other commands run from `src/backend/ActionIn`, and the paths in the rest of this section are relative to that folder:
