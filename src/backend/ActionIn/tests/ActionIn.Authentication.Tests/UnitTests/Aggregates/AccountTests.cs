@@ -1,5 +1,6 @@
 using ActionIn.Authentication.Domain.Aggregates;
 using ActionIn.Authentication.Domain.Errors;
+using ActionIn.Authentication.Domain.Events.AccountUsernameChanged;
 using ActionIn.Authentication.Domain.Events.NewAccountRegistered;
 using ActionIn.Authentication.Tests.UnitTests.Infrastructure;
 using ActionIn.Core.DomainObjects;
@@ -95,5 +96,109 @@ public class AccountTests
 
         Assert.True(result.IsFailure);
         Assert.Equal(AuthenticationErrors.Account.InvalidCredentials.Code, result.Error.Code);
+    }
+
+    [Fact]
+    public void ChangePassword_CorrectCurrentPassword_ReturnsSuccess()
+    {
+        Account account = RegisteredAccount();
+        string newPassword = "newPassword";
+
+        Result result = account.ChangePassword(CorrectPassword, newPassword, _hasher);
+
+        Assert.True(result.IsSuccess);
+
+        Result verifyNewPassword = account.VerifyPassword(newPassword, _hasher);
+
+        Assert.True(verifyNewPassword.IsSuccess);
+
+        Result oldPasswordDontWork = account.VerifyPassword(CorrectPassword, _hasher);
+        Assert.True(oldPasswordDontWork.IsFailure);
+    }
+
+    [Fact]
+    public void ChangePassword_WrongCurrentPassword_ReturnsCurrentPasswordFieldError()
+    {
+        Account account = RegisteredAccount();
+        string newPassword = "newPassword";
+
+        Result result = account.ChangePassword("WrongPassword", newPassword, _hasher);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(AuthenticationErrors.Account.InvalidData([]).Code, result.Error.Code);
+
+        FieldError fieldError = Assert.Single(result.Error.FieldErrors);
+        Assert.Equal("CurrentPassword", fieldError.Field);
+        Assert.Equal(AuthenticationErrors.Password.CurrentIncorrect.Code, fieldError.Code);
+
+        Assert.True(account.VerifyPassword(newPassword, _hasher).IsFailure);
+        Assert.True(account.VerifyPassword(CorrectPassword, _hasher).IsSuccess);
+    }
+
+    [Fact]
+    public void ChangePassword_InvalidNewPassword_ReturnsNewPasswordFieldError()
+    {
+        Account account = RegisteredAccount();
+        string newPassword = "new";
+
+        Result result = account.ChangePassword(CorrectPassword, newPassword, _hasher);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(AuthenticationErrors.Account.InvalidData([]).Code, result.Error.Code);
+
+        FieldError fieldError = Assert.Single(result.Error.FieldErrors);
+        Assert.Equal("NewPassword", fieldError.Field);
+        Assert.Equal(AuthenticationErrors.Password.TooShort.Code, fieldError.Code);
+
+        Assert.True(account.VerifyPassword(newPassword, _hasher).IsFailure);
+        Assert.True(account.VerifyPassword(CorrectPassword, _hasher).IsSuccess);
+    }
+
+    [Fact]
+    public void ChangeUsername_ValidUsername_ReturnsSuccessAndRaiseAccountChangedUsernameEvent()
+    {
+        Account account = RegisteredAccount();
+        account.ClearDomainEvents();
+        string newUsername = "John";
+
+        Result result = account.ChangeUsername(newUsername);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(newUsername, account.Username.Text);
+
+        var accountUsernameChangedEvent = Assert.IsType<AccountUsernameChangedEvent>(Assert.Single(account.DomainEvents));
+
+        Assert.Equal(newUsername, accountUsernameChangedEvent.NewUsername);
+        Assert.Equal(account.Id, accountUsernameChangedEvent.AggregateId);
+    }
+
+    [Fact]
+    public void ChangeUsername_SameUsername_ReturnsSuccessAndDontRaiseAccountChangedUsernameEvent()
+    {
+        Account account = RegisteredAccount();
+        account.ClearDomainEvents();
+        string newUsername = "vitor";
+
+        Result result = account.ChangeUsername(newUsername);
+        Assert.True(result.IsSuccess);
+
+        Assert.Empty(account.DomainEvents);
+    }
+
+    [Fact]
+    public void ChangeUsername_InvalidUsername_ReturnsFailure()
+    {
+        Account account = RegisteredAccount();
+        account.ClearDomainEvents();
+        string newUsername = "Jon";
+
+        Result result = account.ChangeUsername(newUsername);
+        Assert.True(result.IsFailure);
+        Assert.Equal(AuthenticationErrors.Account.InvalidData([]).Code, result.Error.Code);
+
+        Assert.Equal("vitor", account.Username.Text);
+        FieldError fieldError = Assert.Single(result.Error.FieldErrors);
+        Assert.Equal("Username", fieldError.Field);
+        Assert.Equal(AuthenticationErrors.Username.TooShort.Code, fieldError.Code);
+        Assert.Empty(account.DomainEvents);
     }
 }

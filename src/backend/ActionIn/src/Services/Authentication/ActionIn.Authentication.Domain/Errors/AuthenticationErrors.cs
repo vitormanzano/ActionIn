@@ -48,6 +48,9 @@ public static class AuthenticationErrors
 
         public static readonly Error TooLong =
             Error.Validation("Password.TooLong", "Password is too long.");
+
+        public static readonly Error CurrentIncorrect =
+            Error.Validation("Password.CurrentIncorrect", "Current password is incorrect.");
     }
 
     public static class Account
