@@ -65,7 +65,7 @@ public static class ServiceExtensions
             .Configure<IOptions<CorsSettings>>((cors, settings) =>
                 cors.AddPolicy(CorsSettings.PolicyName, policy => policy
                     .WithOrigins(settings.Value.AllowedOrigins)
-                    .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Delete)
+                    .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Patch, HttpMethods.Delete)
                     .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType)
                     .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
 

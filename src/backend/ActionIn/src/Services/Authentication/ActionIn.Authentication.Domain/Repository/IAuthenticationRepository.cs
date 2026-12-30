@@ -7,6 +7,7 @@ namespace ActionIn.Authentication.Domain.Repository;
 public interface IAuthenticationRepository : IRepository<Account>
 {
     void Register(Account account);
+    Task<Account?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<Account?> GetByUsernameAsync(Username username);
     Task<Account?> GetByEmailAsync(Email email);
 }

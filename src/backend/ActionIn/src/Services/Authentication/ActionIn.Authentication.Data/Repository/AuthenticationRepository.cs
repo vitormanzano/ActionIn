@@ -15,6 +15,12 @@ public class AuthenticationRepository(AuthenticationContext context) : IAuthenti
         context.Accounts.Add(account);
     }
 
+    public async Task<Account?> GetByIdAsync(Guid id, CancellationToken ct)
+    {
+        return await context.Accounts
+            .FindAsync(id, ct);
+    }
+
     public async Task<Account?> GetByUsernameAsync(Username username)
     {
         return await context.Accounts

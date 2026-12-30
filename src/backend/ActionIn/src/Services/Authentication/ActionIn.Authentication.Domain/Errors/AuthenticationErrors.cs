@@ -60,6 +60,12 @@ public static class AuthenticationErrors
 
         public static readonly Error InvalidCredentials =
             Error.Unauthorized("Account.InvalidCredentials", "Invalid credentials.");
+
+        public static readonly Error EmptyUsernameOrPassword =
+            Error.Validation("Account.EmptyUsernameOrPassword", "Provide a username or a password.");
+
+        public static readonly Error NotFound =
+            Error.NotFound("Account.NotFound", "Account not found");
     }
 
     public static class RefreshToken
