@@ -7,7 +7,7 @@ namespace ActionIn.Authentication.Tests.UnitTests.Service;
 
 public class RefreshTokenRotationServiceTest
 {
-    private readonly FamilyTokenServiceSpy _familyTokenService = new();
+    private readonly RevocationServiceSpy _revocationService = new();
     private readonly RefreshTokenRotationService _service;
 
     private static readonly string Hash = new('a', RefreshToken.HashLength);
@@ -20,7 +20,7 @@ public class RefreshTokenRotationServiceTest
 
     public RefreshTokenRotationServiceTest()
     {
-        _service = new RefreshTokenRotationService(_familyTokenService);
+        _service = new RefreshTokenRotationService(_revocationService);
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public class RefreshTokenRotationServiceTest
         var result = await _service.RotateAsync(token, NewHash, Now, Lifetime);
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(_familyTokenService.RevokedFamilies);
+        Assert.Empty(_revocationService.RevokedFamilies);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class RefreshTokenRotationServiceTest
 
         Assert.True(result.IsFailure);
         Assert.Equal(AuthenticationErrors.RefreshToken.Expired, result.Error);
-        Assert.Empty(_familyTokenService.RevokedFamilies);
+        Assert.Empty(_revocationService.RevokedFamilies);
     }
 
     [Fact]
@@ -56,10 +56,10 @@ public class RefreshTokenRotationServiceTest
 
         Assert.True(result.IsFailure);
         Assert.Equal(AuthenticationErrors.RefreshToken.AlreadyRevoked, result.Error);
-        Assert.Equal(token.FamilyId, Assert.Single(_familyTokenService.RevokedFamilies));
+        Assert.Equal(token.FamilyId, Assert.Single(_revocationService.RevokedFamilies));
     }
 
-    private sealed class FamilyTokenServiceSpy : IFamilyTokenService
+    private sealed class RevocationServiceSpy : IRefreshTokenRevocationService
     {
         public List<Guid> RevokedFamilies { get; } = [];
 
@@ -68,5 +68,8 @@ public class RefreshTokenRotationServiceTest
             RevokedFamilies.Add(familyId);
             return Task.CompletedTask;
         }
+
+        public Task RevokeAllByAccountAsync(UserId accountId, DateTimeOffset now, CancellationToken ct = default) =>
+            throw new NotSupportedException("A rotation only revokes the family of the token.");
     }
 }

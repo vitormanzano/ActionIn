@@ -4,7 +4,7 @@ using ActionIn.Core.Results;
 
 namespace ActionIn.Authentication.Domain.Services;
 
-public sealed class RefreshTokenRotationService(IFamilyTokenService familyTokenService) : IRefreshTokenRotationService
+public sealed class RefreshTokenRotationService(IRefreshTokenRevocationService revocationService) : IRefreshTokenRotationService
 {
     public async Task<Result<RefreshToken>> RotateAsync(RefreshToken current,
         string newHash,
@@ -14,7 +14,7 @@ public sealed class RefreshTokenRotationService(IFamilyTokenService familyTokenS
     {
         if (current.IsRevoked)
         {
-            await familyTokenService.RevokeFamilyAsync(current.FamilyId, now, ct);
+            await revocationService.RevokeFamilyAsync(current.FamilyId, now, ct);
             return Result<RefreshToken>.Failure(AuthenticationErrors.RefreshToken.AlreadyRevoked);
         }
 

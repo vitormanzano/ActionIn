@@ -1,6 +1,7 @@
 using ActionIn.Authentication.Domain.Aggregates;
 using ActionIn.Authentication.Domain.Repository;
 using ActionIn.Core.Data;
+using ActionIn.Core.DomainObjects;
 
 namespace ActionIn.Authentication.Tests.UnitTests.Infrastructure;
 
@@ -24,6 +25,13 @@ public class RefreshTokenRepositoryInMemory(IUnitOfWork? unitOfWork = null) : IR
     {
         return _refreshTokens
             .Where(r => r.FamilyId == familyId && r.RevokedAt == null)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<RefreshToken>> GetUnrevokedByAccountAsync(UserId accountId, CancellationToken ct = default)
+    {
+        return _refreshTokens
+            .Where(r => r.AccountId == accountId && r.RevokedAt == null)
             .ToList();
     }
 }
