@@ -124,6 +124,25 @@ public sealed class EditAccountTest(PostgreSqlFixture postgres) : IAsyncLifetime
         Assert.Contains(HttpMethod.Patch.Method, string.Join(',', response.Headers.GetValues(HeaderNames.AccessControlAllowMethods)));
     }
 
+    [Fact]
+    public async Task Edit_Password_WhenTheClientDisconnects_StillChangesThePasswordAndRevokesTheSession()
+    {
+        HttpClient client = await CreateLoggedInClientAsync();
+
+        using var clientAbort = new CancellationTokenSource();
+        var interceptor = new ClientAbortInterceptor(clientAbort);
+        await using WebApplicationFactory<Program> abortingFactory = _factory.WithDbInterceptor(interceptor);
+        HttpClient abortingClient = abortingFactory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        abortingClient.DefaultRequestHeaders.Authorization = client.DefaultRequestHeaders.Authorization;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => abortingClient.PatchAsJsonAsync(EditAccountUrl,
+            new { currentPassword = AccountPassword, newPassword = NewPassword }, clientAbort.Token));
+        await interceptor.SaveFinished;
+
+        // No response reached the browser, so the database is the only proof that the password changed.
+        await AssertAccountAsync(AccountUsername, NewPassword, sessionsRevoked: true);
+    }
+
     private HttpClient CreateClient() =>
         _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
 
