@@ -4,7 +4,7 @@ using FluentValidation;
 
 namespace ActionIn.Authentication.Application.Commands.EditAccount;
 
-public class EditAccountCommandValidator : AbstractValidator<EditAccountCommand>
+public sealed class EditAccountCommandValidator : AbstractValidator<EditAccountCommand>
 {
     public EditAccountCommandValidator()
     {

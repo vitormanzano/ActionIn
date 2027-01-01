@@ -55,6 +55,7 @@ public sealed class Account : AggregateRoot
 
         return Result<Account>.Success(account);
     }
+
     public Result ChangePassword(string? currentPassword, string? newPassword, IPasswordHasher passwordHasher)
     {
         Result currentResult = VerifyPassword(currentPassword, passwordHasher);

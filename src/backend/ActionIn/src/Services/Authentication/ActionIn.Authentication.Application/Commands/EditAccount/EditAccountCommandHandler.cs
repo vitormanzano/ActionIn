@@ -16,7 +16,7 @@ public sealed class EditAccountCommandHandler(IAuthenticationRepository reposito
     {
         var account = await repository.GetByIdAsync(command.UserId.Value, ct);
 
-        if (account == null)
+        if (account is null)
             return Result.Failure(AuthenticationErrors.Account.NotFound);
 
         List<FieldError> fieldErrors = [];
