@@ -5,15 +5,22 @@ using ActionIn.Core.Data;
 
 namespace ActionIn.Authentication.Tests.UnitTests.Infrastructure;
 
-public class AuthenticationRepositoryInMemory : IAuthenticationRepository, IAccountUniquenessChecker
+public class AuthenticationRepositoryInMemory(IUnitOfWork? unitOfWork = null) : IAuthenticationRepository, IAccountUniquenessChecker
 {
     private readonly List<Account> _accounts = [];
     public IReadOnlyList<Account> Accounts => _accounts.AsReadOnly();
 
-    public IUnitOfWork UnitOfWork => new FakeUnitOfWork();
+    public IUnitOfWork UnitOfWork { get; } = unitOfWork ?? new FakeUnitOfWork();
+
     public void Register(Account account)
     {
         _accounts.Add(account);
+    }
+
+    public async Task<Account?> GetByIdAsync(Guid id, CancellationToken ct = default)
+    {
+        return Accounts
+            .FirstOrDefault(a => a.Id == id);
     }
 
     public async Task<Account?> GetByUsernameAsync(Username username)

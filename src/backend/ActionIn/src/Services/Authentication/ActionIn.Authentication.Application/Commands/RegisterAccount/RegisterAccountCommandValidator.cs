@@ -5,7 +5,7 @@ using FluentValidation;
 
 namespace ActionIn.Authentication.Application.Commands.RegisterAccount;
 
-public class RegisterAccountCommandValidator : AbstractValidator<RegisterAccountCommand>
+public sealed class RegisterAccountCommandValidator : AbstractValidator<RegisterAccountCommand>
 {
     public RegisterAccountCommandValidator()
     {

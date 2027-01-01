@@ -5,10 +5,10 @@ using ActionIn.Core.DomainObjects;
 
 namespace ActionIn.Authentication.Tests.UnitTests.Service;
 
-public class FamilyTokenServiceTest
+public class RefreshTokenRevocationServiceTest
 {
     private readonly RefreshTokenRepositoryInMemory _repository = new();
-    private readonly FamilyTokenService _service;
+    private readonly RefreshTokenRevocationService _service;
     private static readonly string Hash = new('a', RefreshToken.HashLength);
     private static readonly string NewHash = new('b', RefreshToken.HashLength);
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
@@ -16,7 +16,7 @@ public class FamilyTokenServiceTest
 
     private static readonly UserId AccountId = UserId.Create(Guid.NewGuid());
 
-    public FamilyTokenServiceTest()
+    public RefreshTokenRevocationServiceTest()
     {
         _service = new(_repository);
     }
@@ -90,5 +90,22 @@ public class FamilyTokenServiceTest
         await _service.RevokeFamilyAsync(token.FamilyId, token.ExpiresAt);
 
         Assert.Equal(token.ExpiresAt, token.RevokedAt);
+    }
+
+    [Fact]
+    public async Task RevokeAllByAccountAsync_SeveralFamilies_RevokesOnlyTheTokensOfTheAccount()
+    {
+        RefreshToken phone = IssuedToken();
+        RefreshToken laptop = IssuedToken(NewHash);
+        RefreshToken otherAccount = RefreshToken.Issue(new string('c', RefreshToken.HashLength), UserId.Create(Guid.NewGuid()), Now, Lifetime);
+        _repository.Register(phone);
+        _repository.Register(laptop);
+        _repository.Register(otherAccount);
+
+        await _service.RevokeAllByAccountAsync(AccountId, Now);
+
+        Assert.Equal(Now, phone.RevokedAt);
+        Assert.Equal(Now, laptop.RevokedAt);
+        Assert.Null(otherAccount.RevokedAt);
     }
 }

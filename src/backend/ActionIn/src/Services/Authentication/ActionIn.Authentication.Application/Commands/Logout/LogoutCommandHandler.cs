@@ -9,7 +9,7 @@ namespace ActionIn.Authentication.Application.Commands.Logout;
 public sealed class LogoutCommandHandler(IRefreshTokenRepository refreshTokenRepository,
                                         ITokenProvider tokenProvider,
                                         TimeProvider timeProvider,
-                                        IFamilyTokenService familyTokenService) : ICommandHandler<LogoutCommand>
+                                        IRefreshTokenRevocationService revocationService) : ICommandHandler<LogoutCommand>
 {
     public async Task<Result> Handle(LogoutCommand command, CancellationToken ct = default)
     {
@@ -22,7 +22,7 @@ public sealed class LogoutCommandHandler(IRefreshTokenRepository refreshTokenRep
 
         DateTimeOffset now = timeProvider.GetUtcNow();
 
-        await familyTokenService.RevokeFamilyAsync(existing.FamilyId, now, ct);
+        await revocationService.RevokeFamilyAsync(existing.FamilyId, now, ct);
 
         return await refreshTokenRepository.UnitOfWork.Commit(ct);
     }

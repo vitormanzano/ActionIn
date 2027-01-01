@@ -1,4 +1,5 @@
 using ActionIn.Authentication.Domain.Errors;
+using ActionIn.Authentication.Domain.Events.AccountUsernameChanged;
 using ActionIn.Authentication.Domain.Events.NewAccountRegistered;
 using ActionIn.Authentication.Domain.Hasher;
 using ActionIn.Authentication.Domain.ValueObjects;
@@ -47,12 +48,55 @@ public sealed class Account : AggregateRoot
 
         var account = new Account(usernameResult.Value, emailResult.Value, passwordResult.Value);
 
-        account.AddDomainEvent(new NewAccountRegisteredEvent(account.Id, account.Email.Address, account.Username.Text));
+        account.AddDomainEvent(new NewAccountRegisteredEvent(
+                account.Id,
+                account.Email.Address,
+                account.Username.Text));
+
         return Result<Account>.Success(account);
+    }
+
+    public Result ChangePassword(string? currentPassword, string? newPassword, IPasswordHasher passwordHasher)
+    {
+        Result currentResult = VerifyPassword(currentPassword, passwordHasher);
+        if (currentResult.IsFailure)
+        {
+            return Result.Failure(AuthenticationErrors.Account.InvalidData(
+                    [AuthenticationErrors.Password.CurrentIncorrect.ForField("CurrentPassword")]));
+        }
+
+        Result<Password> newResult = Password.Create(newPassword, passwordHasher);
+        if (newResult.IsFailure)
+        {
+            return Result.Failure(AuthenticationErrors.Account.InvalidData(
+                    [newResult.Error.ForField("NewPassword")]));
+        }
+
+        Password = newResult.Value;
+        return Result.Success();
+    }
+
+    public Result ChangeUsername(string? username)
+    {
+        Result<Username> newUsername = Username.Create(username);
+        if (newUsername.IsFailure)
+        {
+            return Result.Failure(AuthenticationErrors.Account.InvalidData([newUsername.Error.ForField(nameof(Username))]));
+        }
+
+        if (newUsername.Value == Username)
+        {
+            return Result.Success();
+        }
+
+        Username = newUsername.Value;
+        AddDomainEvent(new AccountUsernameChangedEvent(Id, Username.Text));
+        return Result.Success();
     }
 
     public Result VerifyPassword(string? password, IPasswordHasher passwordHasher)
     {
         return Password.Verify(password, passwordHasher);
     }
+
 }
