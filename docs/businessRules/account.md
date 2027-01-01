@@ -50,3 +50,4 @@
 | ID | Rule | Type | Static/Dynamic | Source |
 |----|------|------|----------------|--------|
 | BR-ACC-15 | An account's email or password may be changed only if the account's current password is provided. | Constraint | Dynamic | Product |
+| BR-ACC-22 | When an account's password is changed, every session of that account must end. | Constraint | Dynamic | Product |
