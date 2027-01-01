@@ -88,7 +88,7 @@ policy never allows credentials.
 
 Positive:
 
-- The session lasts up to 7 days without asking for the password, while each access token is exposed for at most 5 minutes.
+- The session lasts up to 7 days without asking for the password, while each access token is exposed for at most 5 minutes and 30 seconds.
 - Script code cannot read the refresh token, and the access token disappears when the page closes.
 - A leaked database does not hand over sessions: only hashes are stored.
 - A stolen refresh token is detected the first time both the thief and the user use the same family, and the whole family stops working.
@@ -96,16 +96,16 @@ Positive:
 
 Negative:
 
-- **An access token already issued stays valid for up to 5 minutes** after logout, a password change or the deletion of the account. Revoking it would require a lookup on
-every request, which this decision avoids.
+- **An access token already issued stays valid for up to 5 minutes and 30 seconds** after logout, a password change or the deletion of the account: the 5 minutes
+it lasts plus the 30 seconds of `ClockSkew` the API tolerates after the expiration. Revoking it would require a lookup on every request, which this decision avoids.
 - **Concurrent requests on the same family are not detected.** `RefreshToken` has no concurrency token, so two requests that read the same token before either one saves both
 succeed. Two refreshes with the same cookie that overlap both rotate it and leave two active tokens in the family; only a refresh that starts after the other one has saved
 sees a rotated token, and then it is treated as reuse and logs the user out. A logout that overlaps a refresh revokes the token it read while the refresh saves a new one, so
 the session survives the logout. A password change that overlaps a refresh has the same gap: the session being refreshed survives it. The fix is optimistic concurrency on
 `RefreshToken` with the Postgres `xmin` column, the mechanism ticket 036 introduces for `Action`. Until then, the front must send only one refresh at a time and wait for it
 before logging out.
-- **A password change logs every device out without warning.** Each device, including the one that made the change, keeps working until its access token expires, at most 5
-minutes later, or until the page is reloaded. Its next refresh then answers 401 and clears the cookie, and the user has to log in with the new password.
+- **A password change logs every device out without warning.** Each device, including the one that made the change, keeps working until the API stops accepting its access token,
+at most 5 minutes and 30 seconds later, or until the page is reloaded. Its next refresh then answers 401 and clears the cookie, and the user has to log in with the new password.
 - **That next refresh looks like reuse.** The device presents a revoked token, and `RefreshTokenRotationService` only checks that it is revoked, not why. It tries to revoke the
 family again, which changes nothing because the password change already revoked all of it, and returns the same `RefreshToken.AlreadyRevoked` error. The result is correct, but
 that error alone does not prove a theft: an alert built on it would also fire for every device logged out by a password change.
